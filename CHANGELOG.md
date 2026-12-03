@@ -11,6 +11,10 @@ All notable changes to this project are documented here. Versions follow [Semant
 
 ### Changed
 - The README, the Nexus description and the intro message now say up front that wear is player-wide by default. The repair menus say which item they repair in per-item mode. Inspect Gear shows the wear mode.
+- Documented that the ember-hardened 115% sell multiplier stacks with the wear-tier multipliers (a hardened Nicked or Scuffed item sells for 103.5%).
+
+### Fixed
+- Per-item wear: a late unequip of the old cuirass no longer writes zero wear onto the piece just equipped. `SwapArmor(None)` returns if that piece is already `curArmor` and still worn.
 
 ### Compatibility
 - Existing saves keep player-wide wear and their counters. 6 new records (FormIDs 0x826 to 0x82B), no FormID changed, no vanilla record edited. New script properties are filled from the plugin on load.

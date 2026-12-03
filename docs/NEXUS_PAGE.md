@@ -38,7 +38,7 @@ Base game only. No SKSE. ESL-flagged. Edits no vanilla records. Places nothing i
 [*][b]Repair[/b]. Use a grindstone or a workbench. Iron and leather strips. Smithing 30 or higher clears it; otherwise it drops one tier.
 [*][b]Ember repair[/b]. If Ember Smithing is installed, charcoal and fire salts clear the wear and harden it, so wear builds at half rate until the next repair. Without that mod the option is hidden. This mod does not require it.
 [*][b]Inspect Gear[/b]. A lesser power. Shows both counters, both tiers, and whether either is hardened. Turns wear hints on or off and switches between player-wide and per-item wear.
-[*][b]Per-item wear (option)[/b]. Wear follows the weapon in your right hand and the body armor you wear. Each item keeps its own wear and tier, repairs fix what you have equipped, worn gear sells for less (90/75/60%) and ember-hardened gear for more (115%), and notices only come from the gear you have equipped. Copies of the same item share wear, because the base game can't tell them apart without SKSE.
+[*][b]Per-item wear (option)[/b]. Wear follows the weapon in your right hand and the body armor you wear. Each item keeps its own wear and tier, repairs fix what you have equipped, worn gear sells for less (90/75/60%) and ember-hardened gear for more (115%), and notices only come from the gear you have equipped. The 115% and wear multipliers stack when a hardened item wears again (a hardened Nicked piece sells for about 103.5%). Copies of the same item share wear, because the base game can't tell them apart without SKSE.
 [/list]
 
 By default, wear is two counters, not a value on each item. Per-item wear (an option) tracks each base item, so copies of the same item share wear. Vanilla Papyrus cannot tag individual copies.

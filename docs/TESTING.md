@@ -40,7 +40,7 @@ In game (not done yet; please help). The power is "Inspect Gear". Plugin FormIDs
    - [ ] Fight with an Iron Sword until Nicked. Equip a Steel Sword: no notice, Inspect Gear shows weapon wear 0, the Nicked ability is gone. Fight until Nicked again, then go back to the Iron Sword: its earlier wear and tier are back, with no notice.
    - [ ] Before switching, have armor wear. Switch on, unequip and re-equip the cuirass: the armor wear is the same as before. Change to another cuirass: armor wear 0. Change back: the old wear is back.
    - [ ] Grindstone with the Iron Sword equipped: the menu says "the weapon in your right hand", the repair lowers the Iron Sword's wear only. The Steel Sword's wear is unchanged when re-equipped.
-   - [ ] Merchant: a Nicked Iron Sword sells for about 90% of its normal price, Dulled 75%, Blunted 60%. After a full repair it sells at the normal price again. After an ember repair, 115%. With the mode off, prices are normal.
+   - [ ] Merchant: a Nicked Iron Sword sells for about 90% of its normal price, Dulled 75%, Blunted 60%. After a full repair it sells at the normal price again. After an ember repair, 115%. After an ember repair and then wearing back to Nicked, about 103.5% (1.15 × 0.90). With the mode off, prices are normal.
    - [ ] Tier notices appear only when the equipped item's tier changes from wear or repair, never when swapping gear.
    - [ ] Save in per-item mode, reload: the equipped items' wear is restored. Take the cuirass off while saved, reload: armor wear 0 until a cuirass is equipped.
    - [ ] "Use player-wide wear": "Player-wide wear on.", the counters keep the equipped gear's wear, sell prices are normal again.

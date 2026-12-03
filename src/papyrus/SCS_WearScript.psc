@@ -280,9 +280,29 @@ Function SwapArmor(Form akNew)
 		StoreCurrent(False)
 		Return
 	EndIf
+	; Unequip (akNew is None) can run as a separate event from the matching equip.
+	; If that equip has already set curArmor to the piece now worn, a late
+	; SwapArmor(None) would StoreCurrent/Commit(0) into that new piece and wipe
+	; its wear. Skip the unequip whenever curArmor is still on the player.
+	; GearChanged already ignores an unequip whose form is not curArmor; this
+	; check covers the case where SwapArmor(None) was already entered.
+	If !akNew && ArmorStillWorn()
+		Return
+	EndIf
 	StoreCurrent(False)
+	If !akNew && ArmorStillWorn()
+		Return
+	EndIf
 	curArmor = akNew
 	LoadCurrent(False)
+EndFunction
+
+; True when curArmor is already the piece the player is wearing (a later equip
+; has taken over). Used only to ignore a stale unequip; taking the last cuirass
+; off still reaches LoadCurrent(None).
+Bool Function ArmorStillWorn()
+	Actor player = Game.GetPlayer()
+	Return curArmor && player && player.IsEquipped(curArmor)
 EndFunction
 
 Form Function CurrentItem(Bool weapon)
