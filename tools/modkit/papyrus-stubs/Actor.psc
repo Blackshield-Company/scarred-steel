@@ -36,6 +36,8 @@ Int Function GetSitState() native
 Actor Function GetCombatTarget() native
 Bool Function IsHostileToActor(Actor akActor) native
 Bool Function IsEquipped(Form akItem) native
+Function AddPerk(Perk akPerk) native
+Bool Function HasPerk(Perk akPerk) native
 Function EquipItem(Form akItem, Bool abPreventRemoval = False, Bool abSilent = False) native
 Function ShowBarterMenu() native
 Event OnHit(ObjectReference akAggressor, Form akSource, Projectile akProjectile, Bool abPowerAttack, Bool abSneakAttack, Bool abBashAttack, Bool abHitBlocked)

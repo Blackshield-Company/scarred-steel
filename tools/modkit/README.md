@@ -28,6 +28,7 @@ The build tooling for the Blackshield mod series, written to be reused by every 
 
 ## Changelog
 
+- **Scarred Steel (per-item wear):** stubs `FormList.AddForm`/`RemoveAddedForm`/`Revert`, `Actor.AddPerk`/`HasPerk`, and a `Perk` type. A perk entry point (`PerkEntryPointModifyValue`, Mod Sell Prices) with item-tab conditions is built in `ScarredSteel.Generator/Builder.cs` (`SellPrice`).
 - **Company Quartermaster:** stubs `Actor.ShowBarterMenu`, `ObjectReference.Activate` (with the vanilla default `abDefaultProcessingOnly = false`), `Location.HasKeyword`, and an `Ingredient` type stub. Cells, persistent placed references and the vendor faction are built in the mod generator (Mutagen already exposes `Cells.AddInteriorCell`, `Cell.Persistent` and `Faction.VendorValues`); no new modkit helper was required. `Alias.ForceRefTo` / `Clear` were already on `ReferenceAlias`.
 
 - **Third wave (mods 11-15: Turncoat Contract, Ledger of Ash, Oathbreaker's Price, Champion's Reforge, Barrow-Iron Pact):** `Modkit.Compat` now reads the Papyrus sources in each archive and checks soft references. Every `x = Game.GetFormFromFile(0xID, "File.esp") [as T] ; soft: EditorID` call must be guarded afterwards (`If x`, `&&`, `||`, `Return`). When the target plugin is in the checked set, the FormID must resolve to a record with that EditorID; when it isn't, the call is listed as safely skipped. Stubs: `Game.GetFormFromFile` (vanilla, not SKSE), `Actor.IsEquipped`/`EquipItem`, `Form.RegisterForUpdateGameTime`. The five generators share `Kit.cs`/`Program.cs`/`Vanilla.cs`.

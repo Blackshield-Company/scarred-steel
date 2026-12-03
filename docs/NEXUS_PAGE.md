@@ -27,6 +27,8 @@ Early beta: v0.2.0 passes every automated build check but nobody has playtested 
 [size=4][b]Summary[/b][/size]
 Combat wears your weapon and your armor. Repair a weapon at a grindstone and armor at a workbench. The items themselves are not changed.
 
+[b]By default, wear is player-wide, not per item:[/b] one weapon counter and one armor counter on you, so a swapped sword has the same wear as the old one. Prefer wear on each piece of gear? Switch to [b]per-item wear[/b] in Inspect Gear (off by default).
+
 Base game only. No SKSE. ESL-flagged. Edits no vanilla records. Places nothing in the world.
 
 [size=4][b]What it does[/b][/size]
@@ -35,10 +37,11 @@ Base game only. No SKSE. ESL-flagged. Edits no vanilla records. Places nothing i
 [*][b]Armor wear[/b]. Weapon and projectile hits, while you wear a cuirass. Tiers: Sound, Scuffed, Dented, Battered. Armor rating drops 15, 40, then 80.
 [*][b]Repair[/b]. Use a grindstone or a workbench. Iron and leather strips. Smithing 30 or higher clears it; otherwise it drops one tier.
 [*][b]Ember repair[/b]. If Ember Smithing is installed, charcoal and fire salts clear the wear and harden it, so wear builds at half rate until the next repair. Without that mod the option is hidden. This mod does not require it.
-[*][b]Inspect Gear[/b]. A lesser power. Shows both counters, both tiers, and whether either is hardened.
+[*][b]Inspect Gear[/b]. A lesser power. Shows both counters, both tiers, and whether either is hardened. Turns wear hints on or off and switches between player-wide and per-item wear.
+[*][b]Per-item wear (option)[/b]. Wear follows the weapon in your right hand and the body armor you wear. Each item keeps its own wear and tier, repairs fix what you have equipped, worn gear sells for less (90/75/60%) and ember-hardened gear for more (115%), and notices only come from the gear you have equipped. Copies of the same item share wear, because the base game can't tell them apart without SKSE.
 [/list]
 
-Wear is two counters, not a value on each item. Vanilla Papyrus cannot tag individual items.
+By default, wear is two counters, not a value on each item. Per-item wear (an option) tracks each base item, so copies of the same item share wear. Vanilla Papyrus cannot tag individual copies.
 
 [size=4][b]Requirements[/b][/size]
 [list]
@@ -59,6 +62,7 @@ set SCS_ArmorTier2 to 100
 set SCS_ArmorTier3 to 180
 set SCS_HitCooldown to 0.5
 set SCS_FullRepairSkill to 30
+set SCS_PerItemWear to 1
 [/code]
 
 [size=4][b]The series[/b][/size]

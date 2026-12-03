@@ -35,9 +35,19 @@ In game (not done yet; please help). The power is "Inspect Gear". Plugin FormIDs
    - [ ] It spends the normal materials plus 2 charcoal and 1 fire salts. Missing any of them: the ember notice, nothing spent.
    - [ ] Wear goes to 0 even with Smithing below 30. That kind's Hardened global is 1. "Hardened until the next repair."
    - [ ] The next qualifying event counts, the one after does not, and so on, until a normal or ember repair of that kind.
-7. **Load**
+7. **Per-item wear** (option)
+   - [ ] Inspect Gear shows "Wear mode: 0" and a "Use per-item wear" button. Press it: "Per-item wear on. Re-equip your body armor to track it." The menu now offers "Use player-wide wear" and shows mode 1.
+   - [ ] Fight with an Iron Sword until Nicked. Equip a Steel Sword: no notice, Inspect Gear shows weapon wear 0, the Nicked ability is gone. Fight until Nicked again, then go back to the Iron Sword: its earlier wear and tier are back, with no notice.
+   - [ ] Before switching, have armor wear. Switch on, unequip and re-equip the cuirass: the armor wear is the same as before. Change to another cuirass: armor wear 0. Change back: the old wear is back.
+   - [ ] Grindstone with the Iron Sword equipped: the menu says "the weapon in your right hand", the repair lowers the Iron Sword's wear only. The Steel Sword's wear is unchanged when re-equipped.
+   - [ ] Merchant: a Nicked Iron Sword sells for about 90% of its normal price, Dulled 75%, Blunted 60%. After a full repair it sells at the normal price again. After an ember repair, 115%. With the mode off, prices are normal.
+   - [ ] Tier notices appear only when the equipped item's tier changes from wear or repair, never when swapping gear.
+   - [ ] Save in per-item mode, reload: the equipped items' wear is restored. Take the cuirass off while saved, reload: armor wear 0 until a cuirass is equipped.
+   - [ ] "Use player-wide wear": "Player-wide wear on.", the counters keep the equipped gear's wear, sell prices are normal again.
+   - [ ] Load a 0.2.0 save: still player-wide, same counters, no errors in the Papyrus log.
+8. **Load**
    - [ ] Save with wear and a tier ability. Load. Wear, tier, abilities, and Hardened match. No intro. No constant script lag (no update loop).
-8. **Series** (optional)
+9. **Series** (optional)
    - [ ] With Ember Smithing, heat-tempered weapons and engraved armor are unchanged by repair. This mod adds no items.
    - [ ] With Company Quartermaster, Brynja's refit is still a follower buff. This mod does not change her or any follower.
 

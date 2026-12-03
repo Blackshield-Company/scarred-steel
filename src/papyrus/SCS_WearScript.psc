@@ -1,7 +1,12 @@
 Scriptname SCS_WearScript extends Quest
-{Scarred Steel - player weapon and armor wear. One counter each, not per item.
+{Scarred Steel - player weapon and armor wear.
+Default (SCS_PerItemWear 0): one counter for weapons and one for armor, player-wide.
+Per item (SCS_PerItemWear 1): the same two counters follow the equipped right-hand
+weapon and the worn body armor. Each base item's wear is kept in a small table and
+swapped in on equip, so penalties, tiers and repairs work exactly as before.
 Menus come from the lesser power and from OnSit. Wear comes from alias events.
-No RegisterForUpdate. No timer. No loop waiting on time.}
+No RegisterForUpdate. The only update is one single re-check after an equip change
+in per-item mode.}
 
 GlobalVariable Property SCS_IntroShown Auto
 GlobalVariable Property SCS_EmberPresent Auto
@@ -40,8 +45,30 @@ MiscObject Property LeatherStrips Auto
 MiscObject Property Charcoal Auto
 Ingredient Property FireSalts Auto
 
+; Per-item wear (added after 0.2.0). New properties are filled from the plugin on load.
+GlobalVariable Property SCS_PerItemWear Auto
+{0: player-wide wear (default). 1: wear per base item, following what you have equipped.}
+Keyword Property ArmorCuirass Auto
+Perk Property SCS_PerkWornValue Auto
+{Hidden perk: merchants pay less for worn gear and more for ember-hardened gear (per-item mode only).}
+FormList Property SCS_ValueTier1 Auto
+FormList Property SCS_ValueTier2 Auto
+FormList Property SCS_ValueTier3 Auto
+FormList Property SCS_ValueHardened Auto
+
 Bool weaponSkip
 Bool armorSkip
+
+Int Property TABLE_SIZE = 64 AutoReadOnly
+Form[] itemForms
+Float[] itemWear
+Bool[] itemHard
+Int evictNext = 0
+Form curWeapon
+Form curArmor
+Bool armorPending = False ; the player-wide armor counter goes to the next body armor equipped
+Bool weaponPending = False ; same for the weapon counter when nothing was in the right hand
+Bool perItemActive = False ; what the script last switched to; differs from SCS_PerItemWear after a console `set`
 
 Event OnInit()
 	GameLoaded()
@@ -50,7 +77,42 @@ EndEvent
 Function GameLoaded()
 	CheckEmber()
 	EnsurePower()
+	EnsureTable()
+	Reconcile()
+	If IsPerItem()
+		RefreshWeapon()
+		Actor player = Game.GetPlayer()
+		If curArmor && player && !player.IsEquipped(curArmor)
+			SwapArmor(None)
+		EndIf
+	EndIf
 	Sync(False)
+EndFunction
+
+Function EnsureTable()
+	If !itemForms
+		itemForms = new Form[64]
+		itemWear = new Float[64]
+		itemHard = new Bool[64]
+	EndIf
+EndFunction
+
+Bool Function IsPerItem()
+	Return SCS_PerItemWear && SCS_PerItemWear.GetValueInt() == 1
+EndFunction
+
+; A console `set SCS_PerItemWear` changes the global without the hand-over; finish it here.
+Function Reconcile()
+	If !SCS_PerItemWear || IsPerItem() == perItemActive
+		Return
+	EndIf
+	If IsPerItem()
+		SCS_PerItemWear.SetValueInt(0)
+		SetPerItem(True)
+	Else
+		SCS_PerItemWear.SetValueInt(1)
+		SetPerItem(False)
+	EndIf
 EndFunction
 
 ; Presence only. Ember repair spends vanilla charcoal and fire salts.
@@ -80,20 +142,294 @@ EndFunction
 
 ; Called by the lesser power.
 Function UsePower()
+	Reconcile()
 	Sync(False)
-	Int choice = SCS_MsgStatus.Show(SCS_WeaponWear.GetValue(), SCS_WeaponTierNow.GetValue(), SCS_ArmorWear.GetValue(), SCS_ArmorTierNow.GetValue(), SCS_WeaponHardened.GetValue(), SCS_ArmorHardened.GetValue(), SCS_WearHints.GetValue())
+	Float mode = 0.0
+	If IsPerItem()
+		mode = 1.0
+	EndIf
+	Int choice = SCS_MsgStatus.Show(SCS_WeaponWear.GetValue(), SCS_WeaponTierNow.GetValue(), SCS_ArmorWear.GetValue(), SCS_ArmorTierNow.GetValue(), SCS_WeaponHardened.GetValue(), SCS_ArmorHardened.GetValue(), SCS_WearHints.GetValue(), mode)
 	If choice == 1
 		SCS_WearHints.SetValueInt(0)
 		Debug.Notification("Wear hints off.")
 	ElseIf choice == 2
 		SCS_WearHints.SetValueInt(1)
 		Debug.Notification("Wear hints on.")
+	ElseIf choice == 3
+		SetPerItem(True)
+	ElseIf choice == 4
+		SetPerItem(False)
 	EndIf
+EndFunction
+
+; ---------------------------------------------------------------------------
+; Per-item wear
+; ---------------------------------------------------------------------------
+
+; On: the current weapon counter becomes the equipped weapon's wear. Body armor
+; can't be identified without SKSE until it is equipped, so the armor counter is
+; handed to the next body armor you put on (re-equipping the current one works).
+; Off: the equipped items' wear stays on the two counters; the table is kept for
+; the next time the option is turned on; sell-price lists are cleared.
+Function SetPerItem(Bool abOn)
+	If !SCS_PerItemWear
+		Return
+	EndIf
+	EnsureTable()
+	Actor player = Game.GetPlayer()
+	If abOn
+		If IsPerItem()
+			Return
+		EndIf
+		SCS_PerItemWear.SetValueInt(1)
+		perItemActive = True
+		curWeapon = None
+		curArmor = None
+		If player
+			curWeapon = player.GetEquippedWeapon(False)
+		EndIf
+		weaponPending = False
+		If curWeapon
+			StoreCurrent(True)
+		ElseIf SCS_WeaponWear.GetValue() > 0.0 || SCS_WeaponHardened.GetValueInt() == 1
+			weaponPending = True
+		EndIf
+		armorPending = SCS_ArmorWear.GetValue() > 0.0 || SCS_ArmorHardened.GetValueInt() == 1
+		If !armorPending
+			Commit(False, 0.0, False)
+		EndIf
+		If player && SCS_PerkWornValue && !player.HasPerk(SCS_PerkWornValue)
+			player.AddPerk(SCS_PerkWornValue)
+		EndIf
+		RebuildValueLists()
+		Debug.Notification("Per-item wear on. Re-equip your body armor to track it.")
+		Debug.Trace("[ScarredSteel] SCS_ per-item wear on")
+	Else
+		If !IsPerItem()
+			Return
+		EndIf
+		StoreCurrent(True)
+		StoreCurrent(False)
+		SCS_PerItemWear.SetValueInt(0)
+		perItemActive = False
+		curWeapon = None
+		curArmor = None
+		armorPending = False
+		weaponPending = False
+		ClearValueLists()
+		Debug.Notification("Player-wide wear on.")
+		Debug.Trace("[ScarredSteel] SCS_ per-item wear off")
+	EndIf
+EndFunction
+
+; From the player alias, for every equip or unequip in per-item mode.
+Function GearChanged(Form akBaseObject, Bool abEquipped)
+	If (!perItemActive && !IsPerItem()) || !akBaseObject
+		Return
+	EndIf
+	Reconcile()
+	If !IsPerItem()
+		Return
+	EndIf
+	If akBaseObject as Weapon
+		RefreshWeapon()
+		RegisterForSingleUpdate(1.0) ; one re-check, in case the hand was not settled yet
+	ElseIf (akBaseObject as Armor) && ArmorCuirass && akBaseObject.HasKeyword(ArmorCuirass)
+		If abEquipped
+			SwapArmor(akBaseObject)
+		ElseIf akBaseObject == curArmor
+			SwapArmor(None)
+		EndIf
+	EndIf
+EndFunction
+
+Event OnUpdate()
+	If IsPerItem()
+		RefreshWeapon()
+	EndIf
+EndEvent
+
+Function RefreshWeapon()
+	Actor player = Game.GetPlayer()
+	If !player
+		Return
+	EndIf
+	Form now = player.GetEquippedWeapon(False)
+	If now == curWeapon
+		Return
+	EndIf
+	If weaponPending && now
+		weaponPending = False
+		curWeapon = now
+		StoreCurrent(True)
+		Return
+	EndIf
+	StoreCurrent(True)
+	curWeapon = now
+	LoadCurrent(True)
+EndFunction
+
+Function SwapArmor(Form akNew)
+	If akNew == curArmor
+		Return
+	EndIf
+	If armorPending && akNew
+		; the player-wide armor wear (and hardening) carried over from before the switch
+		armorPending = False
+		curArmor = akNew
+		StoreCurrent(False)
+		Return
+	EndIf
+	StoreCurrent(False)
+	curArmor = akNew
+	LoadCurrent(False)
+EndFunction
+
+Form Function CurrentItem(Bool weapon)
+	If weapon
+		Return curWeapon
+	EndIf
+	Return curArmor
+EndFunction
+
+; Counter and hardened flag -> the current item's table slot (and its sell-price lists).
+Function StoreCurrent(Bool weapon)
+	Form f = CurrentItem(weapon)
+	If !f
+		Return
+	EndIf
+	Int slot = SlotFor(f)
+	Float wear = WearValue(weapon)
+	Bool hard = HardGlobal(weapon).GetValueInt() == 1
+	itemWear[slot] = wear
+	itemHard[slot] = hard
+	UpdateValueLists(f, TierOf(weapon, wear), hard)
+EndFunction
+
+; The current item's slot -> counter, tier ability and hardened flag. No tier notice:
+; swapping gear is not new wear.
+Function LoadCurrent(Bool weapon)
+	Form f = CurrentItem(weapon)
+	Float wear = 0.0
+	Bool hard = False
+	If f
+		Int slot = SlotOf(f)
+		If slot >= 0
+			wear = itemWear[slot]
+			hard = itemHard[slot]
+		EndIf
+	EndIf
+	If hard
+		HardGlobal(weapon).SetValueInt(1)
+	Else
+		HardGlobal(weapon).SetValueInt(0)
+	EndIf
+	If weapon
+		weaponSkip = False
+	Else
+		armorSkip = False
+	EndIf
+	Commit(weapon, wear, False)
+EndFunction
+
+Int Function SlotOf(Form f)
+	If !itemForms || !f
+		Return -1
+	EndIf
+	Return itemForms.Find(f)
+EndFunction
+
+; Existing slot, else an empty one, else the oldest one that is not equipped right now.
+Int Function SlotFor(Form f)
+	EnsureTable()
+	Int slot = SlotOf(f)
+	If slot >= 0
+		Return slot
+	EndIf
+	slot = itemForms.Find(None)
+	If slot < 0
+		Int tries = 0
+		slot = evictNext
+		While tries < TABLE_SIZE && (itemForms[slot] == curWeapon || itemForms[slot] == curArmor)
+			slot = (slot + 1) % TABLE_SIZE
+			tries += 1
+		EndWhile
+		evictNext = (slot + 1) % TABLE_SIZE
+		UpdateValueLists(itemForms[slot], 0, False)
+		Debug.Trace("[ScarredSteel] SCS_ wear table full, forgot " + itemForms[slot])
+	EndIf
+	itemForms[slot] = f
+	itemWear[slot] = 0.0
+	itemHard[slot] = False
+	Return slot
+EndFunction
+
+; A base item is in at most one tier list (1-3) and in the hardened list while hardened.
+Function UpdateValueLists(Form f, Int tier, Bool hard)
+	If !f || !IsPerItem()
+		Return
+	EndIf
+	SetInList(SCS_ValueTier1, f, tier == 1)
+	SetInList(SCS_ValueTier2, f, tier == 2)
+	SetInList(SCS_ValueTier3, f, tier >= 3)
+	SetInList(SCS_ValueHardened, f, hard)
+EndFunction
+
+Function SetInList(FormList akList, Form f, Bool abIn)
+	If !akList
+		Return
+	EndIf
+	Bool has = akList.HasForm(f)
+	If abIn && !has
+		akList.AddForm(f)
+	ElseIf !abIn && has
+		akList.RemoveAddedForm(f)
+	EndIf
+EndFunction
+
+Function ClearValueLists()
+	If SCS_ValueTier1
+		SCS_ValueTier1.Revert()
+	EndIf
+	If SCS_ValueTier2
+		SCS_ValueTier2.Revert()
+	EndIf
+	If SCS_ValueTier3
+		SCS_ValueTier3.Revert()
+	EndIf
+	If SCS_ValueHardened
+		SCS_ValueHardened.Revert()
+	EndIf
+EndFunction
+
+; Tier lists from the table. Weapons and armor have their own thresholds.
+Function RebuildValueLists()
+	ClearValueLists()
+	Int i = 0
+	While i < TABLE_SIZE
+		Form f = itemForms[i]
+		If f
+			Bool isWeapon = (f as Weapon) != None
+			UpdateValueLists(f, TierOf(isWeapon, itemWear[i]), itemHard[i])
+		EndIf
+		i += 1
+	EndWhile
+EndFunction
+
+GlobalVariable Function HardGlobal(Bool weapon)
+	If weapon
+		Return SCS_WeaponHardened
+	EndIf
+	Return SCS_ArmorHardened
 EndFunction
 
 Function AddWeaponWear(Int amount)
 	If amount < 1
 		Return
+	EndIf
+	Reconcile()
+	If IsPerItem() && !curWeapon && !weaponPending
+		Return ; unarmed, a spell, or a left-hand-only weapon: nothing tracked
 	EndIf
 	If SCS_WeaponHardened.GetValueInt() == 1
 		If weaponSkip
@@ -110,6 +446,10 @@ EndFunction
 Function AddArmorWear(Int amount)
 	If amount < 1
 		Return
+	EndIf
+	Reconcile()
+	If IsPerItem() && !curArmor && !armorPending
+		Return ; body armor not identified yet (re-equip it after turning per-item wear on)
 	EndIf
 	If SCS_ArmorHardened.GetValueInt() == 1
 		If armorSkip
@@ -199,6 +539,9 @@ Function DoRepair(Bool weapon, Bool ember)
 	EndIf
 	Int tierBefore = TierOf(weapon, WearValue(weapon))
 	Commit(weapon, newWear, True)
+	If IsPerItem()
+		StoreCurrent(weapon)
+	EndIf
 	If ember
 		Debug.Notification("Hardened until the next repair.")
 		Debug.Trace("[ScarredSteel] SCS_ ember repair")
@@ -240,6 +583,9 @@ Function Commit(Bool weapon, Float wear, Bool notify)
 	If notify && tier != tierBefore
 		NotifyTier(weapon, tier)
 		Debug.Trace("[ScarredSteel] SCS_ tier " + tier)
+	EndIf
+	If tier != tierBefore && IsPerItem() && CurrentItem(weapon)
+		StoreCurrent(weapon)
 	EndIf
 EndFunction
 

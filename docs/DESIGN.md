@@ -1,6 +1,6 @@
-# Design notes (v0.2.0, early beta)
+# Design notes (v0.2.0, early beta; per-item wear added after 0.2.0)
 
-## Records (38, FormIDs 0x800-0x825, ESL-flagged, Skyrim.esm only, no overrides)
+## Records (44, FormIDs 0x800-0x82B, ESL-flagged, Skyrim.esm only, no overrides)
 
 Nothing is placed in the world. No new cells. No vanilla record is edited.
 
@@ -29,8 +29,12 @@ Nothing is placed in the world. No new cells. No vanilla record is edited.
 | `SCS_MsgRepairWeapon` / `Armor` | 820 / 821 | MESG | Repair, Ember repair, Not now. Ember button condition: `SCS_EmberPresent == 1`. Text args: wear, tier, full-repair skill (`%.0f`). |
 | `SCS_MsgNoMats` | 822 | MESG | Notice. Arg: leather strip count. |
 | `SCS_MsgNoEmberMats` | 823 | MESG | Notice. Arg: leather strip count. |
-| `SCS_MsgStatus` | 824 | MESG | Inspect Gear. Args: weapon wear, weapon tier, armor wear, armor tier, weapon hardened, armor hardened, wear hints. Buttons: Ok; "Turn wear hints off" when `SCS_WearHints == 1`; "Turn wear hints on" when `SCS_WearHints == 0`. Conditioned-out buttons still count in `Show()`. |
+| `SCS_MsgStatus` | 824 | MESG | Inspect Gear. Args: weapon wear, weapon tier, armor wear, armor tier, weapon hardened, armor hardened, wear hints, wear mode. Buttons: Ok; "Turn wear hints off" when `SCS_WearHints == 1`; "Turn wear hints on" when `SCS_WearHints == 0`; "Use per-item wear" when `SCS_PerItemWear == 0`; "Use player-wide wear" when `SCS_PerItemWear == 1`. Conditioned-out buttons still count in `Show()`. |
 | `SCS_WearHints` | 825 | GLOB | 1 (default) shows tier notices. 0 hides them. Toggled from Inspect Gear or the console. |
+| `SCS_PerItemWear` | 826 | GLOB | 0 (default) player-wide wear. 1 per-item wear. Switched from Inspect Gear (buttons 3 and 4 of `SCS_MsgStatus`), which also moves the wear over. |
+| `SCS_ValueTier1` / `2` / `3` | 827 / 828 / 829 | FLST (empty) | Per-item mode: base items whose wear is at that tier. Filled with `AddForm` / `RemoveAddedForm`, emptied with `Revert` when the mode is turned off. |
+| `SCS_ValueHardened` | 82A | FLST (empty) | Per-item mode: base items that are ember-hardened. |
+| `SCS_PerkWornValue` | 82B | PERK (hidden, not playable) | Four Mod Sell Prices entries, Multiply, item tab (`RunOnTabIndex` 1) condition `IsInList`: tier 1 ×0.90, tier 2 ×0.75, tier 3 ×0.60, hardened ×1.15. Added to the player when per-item mode is turned on. |
 
 Vanilla records used (none edited): `PlayerRef` (000014), `EquipType.Voice` (025BEE), `ArmorCuirass` (06C0EC), `CraftingSmithingSharpeningWheel` (088108), `CraftingSmithingArmorTable` (0ADB78), `IngotIron` (05ACE4), `LeatherStrips` (0800E4), `Charcoal` (033760), `FireSalts` (03AD5E). Looked up in `_ref/fk/all.tsv`.
 
@@ -63,6 +67,30 @@ Conditioned-out message buttons keep their index in `Show()`, same as CQM, so Re
 
 `Form emb = Game.GetFormFromFile(0x803, "EmberSmithing.esp") ; soft: EMB_EmberForgedIronSword`, guarded with `If emb`. That sets `SCS_EmberPresent`. No master. The materials spent are vanilla.
 
+## Per-item wear (option)
+
+Asked for by a tester: wear per item, repaired gear worth more, notices only for gear in use. The constraints are the same as before: base game only (no SKSE), no vanilla edits, existing saves must keep working.
+
+**Approach: swap the two counters on equip.** The two counters, the tier abilities, Hardened, repair and notices are unchanged. In per-item mode the counters simply belong to "the weapon in the right hand" and "the worn body armor". The script keeps a table (three parallel arrays of 64: base `Form`, wear, hardened). On an equip change it writes the counter back to the old item's slot and loads the new item's slot into the counter, with no tier notice.
+
+Why this and not the alternatives:
+
+- **Per instance (each copy):** needs an `ObjectReference` for an inventory item, which base-game Papyrus doesn't give, or SKSE's extra data. Not possible here.
+- **Per equip slot (one counter per body slot):** possible, but it isn't what was asked for. Swapping swords would still keep the wear.
+- **Per base form, read on demand:** without SKSE there is no `GetWornForm`, so the worn body armor can only be known from `OnObjectEquipped` / `OnObjectUnequipped`. The weapon comes from `GetEquippedWeapon(False)` (vanilla). That is why the table is keyed by base form and driven by equip events. It's the most robust option the base game allows. The cost is that copies of the same base item share wear.
+
+Details:
+
+- Equip events reach the controller through the player alias (`GearChanged`). It returns at once when the mode is off. Weapon changes are re-read once more after 1 s (`RegisterForSingleUpdate(1.0)`, single, not repeating) in case the hand wasn't settled when the event fired.
+- On load in per-item mode the weapon is re-read and the remembered armor is checked with `IsEquipped`. If it isn't worn any more, armor wear goes to 0 until body armor is equipped.
+- Switching on hands the existing counters to the gear: the weapon counter to the right-hand weapon (or the next one equipped), the armor counter to the next body armor equipped (`armorPending`), because worn armor can't be read without SKSE.
+- Table full: the oldest slot that isn't equipped is reused, and its item leaves the price lists.
+- Value: Papyrus can't change an item's gold value without SKSE (`SetGoldValue`, which would also apply to every copy and isn't saved). A perk with Mod Sell Prices entries is base-game and stacks with Speech perks. The script keeps each tracked base item in the list for its tier (and the hardened list), and the perk's item-tab `IsInList` conditions pick the multiplier. Empty lists, the default, change nothing.
+- "Notices only for equipped or favorited items": notices already come only from tier changes of the counters, which in per-item mode are the equipped gear's. Favorites need SKSE (`Game.IsObjectFavorited`), so they are not checked.
+- Not tracked: the left hand, helmet, gloves, boots and shield. This matches the player-wide mode, where armor wear also needs a cuirass.
+
+Save compatibility: new FormIDs only (0x826-0x82B). New script properties and variables start empty on an old save and are filled from the plugin or created on the first load (`EnsureTable`). The default mode is 0, so nothing changes until the player switches.
+
 ## No polling
 
-No `RegisterForUpdate`, `RegisterForSingleUpdate`, `OnUpdate`, or loop that waits on time. Swing wear is an animation event. Armor wear is `OnHit`. Repair is `OnSit`. Load and location change only re-register animation events and, on load, refresh the ember flag and the abilities.
+No `RegisterForUpdate` or loop that waits on time. The one exception is per-item mode: after an equipment change the controller does one `RegisterForSingleUpdate(1.0)` re-check of the right hand. It never repeats on its own. Swing wear is an animation event. Armor wear is `OnHit`. Repair is `OnSit`. Load and location change only re-register animation events and, on load, refresh the ember flag and the abilities.

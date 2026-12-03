@@ -65,6 +65,16 @@ Event OnHit(ObjectReference akAggressor, Form akSource, Projectile akProjectile,
 	Wear.AddArmorWear(n)
 EndEvent
 
+; Per-item wear: the controller swaps the counters to the item just equipped.
+; It returns at once when per-item wear is off.
+Event OnObjectEquipped(Form akBaseObject, ObjectReference akReference)
+	Wear.GearChanged(akBaseObject, True)
+EndEvent
+
+Event OnObjectUnequipped(Form akBaseObject, ObjectReference akReference)
+	Wear.GearChanged(akBaseObject, False)
+EndEvent
+
 Event OnSit(ObjectReference akFurniture)
 	If !akFurniture
 		Return
