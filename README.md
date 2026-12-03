@@ -4,7 +4,9 @@
 
 Combat wears your weapon and your armor. Repair a weapon at a grindstone and armor at a workbench. The items themselves are not changed.
 
-**Status: v0.2.0, early beta.** It passes every automated check in the build (Papyrus compile, plugin validation, byte-exact round trip, SEQ check, FOMOD schema) but has not been playtested in game yet. Expect rough edges and please report what you find. See [docs/TESTING.md](docs/TESTING.md).
+**By default, wear is player-wide, not per item.** There is one weapon counter and one armor counter on you. Swap swords and the new one has the same wear as the old one. If you'd rather have wear follow each piece of gear, switch to **per-item wear** in Inspect Gear (see [Per-item wear](#per-item-wear-option)). It is off unless you turn it on.
+
+**Status: v0.2.1, early beta.** It passes every automated check in the build (Papyrus compile, plugin validation, byte-exact round trip, SEQ check, FOMOD schema) but has not been playtested in game yet. Expect rough edges and please report what you find. See [docs/TESTING.md](docs/TESTING.md).
 
 - Game: Skyrim Special Edition / Anniversary Edition 1.6.x (1.5.97 also works). Runs on Windows, and on Linux through Proton.
 - Requirements: just the base game. No SKSE, SkyUI, DLC or Creation Club content.
@@ -50,9 +52,28 @@ The penalties are ability spells. Each is a Value Modifier flagged Detrimental a
 
 Missing materials show a notice. A normal repair clears Hardened for that kind. Ember Smithing is not a master. On start and on every load the quest does `Game.GetFormFromFile(0x803, "EmberSmithing.esp")` and sets `SCS_EmberPresent`.
 
-7. **Inspect Gear** shows weapon wear, weapon tier, armor wear, armor tier, both hardened flags, and whether wear hints are on, with the tier names in the text. It can turn wear hints off or on.
+7. **Inspect Gear** shows weapon wear, weapon tier, armor wear, armor tier, both hardened flags, whether wear hints are on, and the wear mode (player-wide or per item), with the tier names in the text. It can turn wear hints off or on and switch the wear mode.
 
-No `RegisterForUpdate`. Tier changes happen on the swing, hit, repair, and load events only.
+No `RegisterForUpdate`. Tier changes happen on the swing, hit, repair, and load events, and in per-item mode on equipping gear.
+
+## Per-item wear (option)
+
+Off by default. Turn it on with **Inspect Gear → Use per-item wear** (or `set SCS_PerItemWear to 1` in the console; the switch finishes on the next swing, hit, equip, Inspect Gear or load). **Use player-wide wear** switches back.
+
+- **What is tracked:** the weapon in your right hand (or your bow) and the body armor (cuirass) you wear. Each keeps its own wear, tier and Hardened flag. Equip a different sword and its own wear, penalty and tier apply. Equip the old one again and its wear comes back.
+- **Per base item, not per copy.** Base-game Papyrus (no SKSE) can't tell two Iron Swords apart, so every copy of the same item shares one wear value. Unique, enchanted-by-you and Ember Smithing items are separate base items, so they are tracked separately.
+- **Repairs** fix the item you have equipped: the grindstone repairs the weapon in your right hand, the workbench repairs the body armor you are wearing. The repair menus say so.
+- **Worn gear sells for less, repaired gear is worth more.** A merchant pays 90% for a Nicked or Scuffed item, 75% for Dulled or Dented, 60% for Blunted or Battered. Repairing it brings the price back up, and an ember-hardened item sells for 115%. An ember-hardened item that has worn again sits in both lists, and the two multipliers stack: a hardened Nicked or Scuffed piece sells for 103.5% (1.15 × 0.90), hardened Dulled or Dented for 86.25% (1.15 × 0.75), and hardened Blunted or Battered for 69% (1.15 × 0.60). This is a hidden perk added when you turn the option on, reading lists the script keeps. It changes what merchants pay, not the value shown in your inventory.
+- **Wear notices** come only from the gear you have equipped, and only when its tier changes from wear or repair. Swapping gear never shows a notice.
+- **Switching on:** your current weapon wear goes to the weapon in your right hand (or to the next weapon you equip if your hands are empty). Your current armor wear goes to the next body armor you put on. Re-equip your body armor once after switching so the mod knows which piece you're wearing. Until then armor wear is held for it.
+- **Switching off:** the wear of what you have equipped stays on the two player-wide counters, and the per-item table is kept for the next time you turn it on. Sell prices go back to normal.
+- **Limits:** up to 64 items are remembered. Past that, the oldest one that isn't equipped is forgotten (it starts fresh). Left-hand weapons, helmets, gloves, boots and shields are not tracked. Favorited items are not checked: base-game Papyrus can't read favorites without SKSE, so notices follow equipped gear only.
+
+### Save compatibility
+
+- Default behaviour is unchanged. An existing save stays player-wide with the same counters until you switch.
+- The new records (FormIDs 0x826 to 0x82B: a global, four form lists, a perk) are new, and no existing FormID moved. The new script properties are filled from the plugin when the save loads, and the per-item table is created on the first load.
+- Turning per-item wear off removes its effect on prices. Uninstalling works as before. The hidden perk and the list entries go with the plugin.
 
 ## Settings (console)
 
@@ -66,6 +87,7 @@ set SCS_ArmorTier3 to 180         ; Battered; also the cap
 set SCS_HitCooldown to 0.5        ; real seconds between counted armor hits
 set SCS_FullRepairSkill to 30     ; Smithing at or above this clears the counter
 set SCS_WearHints to 1            ; 1 shows tier notices, 0 hides them
+set SCS_PerItemWear to 1          ; per-item wear (same as the Inspect Gear button; finishes on the next swing, hit, equip, inspect or load)
 ```
 
 State, also console-adjustable, but the script overwrites these on the next event or load: `SCS_IntroShown`, `SCS_EmberPresent` (1 when Ember Smithing is loaded), `SCS_WeaponHardened`, `SCS_ArmorHardened`.
@@ -87,12 +109,13 @@ No shared records with the other mods in the series. Prefix `SCS_`. No vanilla o
 ## Known issues (early beta)
 
 - Not playtested in game.
-- Wear is two counters, weapon and armor, not a value on each item. Vanilla Papyrus cannot tag individual items. Swapping weapons does not reset weapon wear. A bow and a sword share the weapon counter. Helmets, gloves, boots, and shields are not tracked; armor wear counts only while a piece with `ArmorCuirass` is worn.
+- By default wear is two counters, weapon and armor, not a value on each item. Swapping weapons does not reset weapon wear. Per-item wear (an option) tracks each base item, so copies of the same item share wear. Vanilla Papyrus cannot tag individual copies. A bow and a sword share the weapon counter. Helmets, gloves, boots, and shields are not tracked; armor wear counts only while a piece with `ArmorCuirass` is worn.
 - Swings count only in combat. The swing that starts a fight may not count. Unarmed, most spells, and falls do not wear armor. Only a weapon source or a projectile does.
 - A power attack is one event. While Hardened, that event either counts as 2 or is skipped. It is not halved to 1.
 - Animation registrations can drop when the graph reloads. The alias re-registers on init, on load, and on a location change. A swing in that same moment can be missed.
 - The repair menu uses OnSit. The vanilla crafting menu may also open. Chairs, forges, and enchanting tables do not offer repair.
-- Nothing is placed in the world. There is no per-frame script.
+- Nothing is placed in the world. There is no per-frame script. In per-item mode, an equipment change triggers one single re-check a second later. Nothing repeats.
+- Per-item sell prices come from a hidden perk with Mod Sell Prices entries conditioned on the item. This has not been checked at a merchant in game yet.
 
 ## Building
 

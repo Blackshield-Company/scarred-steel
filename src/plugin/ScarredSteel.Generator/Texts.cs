@@ -5,17 +5,20 @@ internal static class Texts
     public const string Intro =
         "SCARRED STEEL\n\n" +
         "Combat wears your weapon and your armor. Repair a weapon at a grindstone and armor at a workbench.\n\n" +
-        "The lesser power Inspect Gear shows the current wear. Wear is one counter for weapons and one for armor, not a value on each item.";
+        "The lesser power Inspect Gear shows the current wear. By default wear is player-wide: one counter for weapons and one for armor, not a value on each item. " +
+        "Inspect Gear can switch to per-item wear, which follows the weapon in your right hand and the body armor you wear.";
 
     public const string RepairWeapon =
         "WEAPON REPAIR\n\n" +
-        "Wear %.0f. Tier %.0f (0 Keen, 1 Nicked, 2 Dulled, 3 Blunted).\n\n" +
+        "Wear %.0f. Tier %.0f (0 Keen, 1 Nicked, 2 Dulled, 3 Blunted).\n" +
+        "With per-item wear this is the weapon in your right hand.\n\n" +
         "1 iron ingot and 1 leather strips. Smithing %.0f or higher clears it. Otherwise it drops one tier.\n\n" +
         "Ember repair also takes 2 charcoal and 1 fire salts. It clears the wear and hardens the weapon.";
 
     public const string RepairArmor =
         "ARMOR REPAIR\n\n" +
-        "Wear %.0f. Tier %.0f (0 Sound, 1 Scuffed, 2 Dented, 3 Battered).\n\n" +
+        "Wear %.0f. Tier %.0f (0 Sound, 1 Scuffed, 2 Dented, 3 Battered).\n" +
+        "With per-item wear this is the body armor you are wearing.\n\n" +
         "1 iron ingot and 2 leather strips. Smithing %.0f or higher clears it. Otherwise it drops one tier.\n\n" +
         "Ember repair also takes 2 charcoal and 1 fire salts. It clears the wear and hardens the armor.";
 
@@ -29,5 +32,6 @@ internal static class Texts
         "Weapon: 0 Keen, 1 Nicked, 2 Dulled, 3 Blunted.\n" +
         "Armor: 0 Sound, 1 Scuffed, 2 Dented, 3 Battered.\n" +
         "Hardened is 1 after an ember repair, until the next repair of that kind.\n" +
-        "Wear hints: %.0f (1 on, 0 off).";
+        "Wear hints: %.0f (1 on, 0 off).\n" +
+        "Wear mode: %.0f (0 player-wide, 1 per item: the weapon in your right hand and the body armor you wear).";
 }

@@ -46,6 +46,30 @@ internal sealed class Builder
         var gCooldown = Global("SCS_HitCooldown", 0.5f);
         var gSkill = Global("SCS_FullRepairSkill", 30);
         var gWearHints = Global("SCS_WearHints", 1);
+        var gPerItem = Global("SCS_PerItemWear", 0); // 0 player-wide (default), 1 per base item
+
+        // Per-item mode only: sell-price lists the script fills with base items by wear tier,
+        // and a hidden perk that reads them at the merchant. Empty lists (the default) change nothing.
+        var lTier1 = List("SCS_ValueTier1");
+        var lTier2 = List("SCS_ValueTier2");
+        var lTier3 = List("SCS_ValueTier3");
+        var lHard = List("SCS_ValueHardened");
+        var perk = Add(new Perk(Id("SCS_PerkWornValue"), R)
+        {
+            EditorID = "SCS_PerkWornValue",
+            Name = "Scarred Steel: Worn Gear",
+            Description = "Merchants pay less for worn gear and more for ember-hardened gear.",
+            Playable = false,
+            Hidden = true,
+            NumRanks = 1,
+            Effects =
+            {
+                SellPrice(lTier1, 0.90f),
+                SellPrice(lTier2, 0.75f),
+                SellPrice(lTier3, 0.60f),
+                SellPrice(lHard, 1.15f),
+            },
+        });
 
         var effNicked = Penalty("SCS_EffWeaponNicked", "Nicked", ActorValue.AttackDamageMult, "Weapon attacks do 5% less damage.");
         var effDulled = Penalty("SCS_EffWeaponDulled", "Dulled", ActorValue.AttackDamageMult, "Weapon attacks do 12% less damage.");
@@ -96,7 +120,9 @@ internal sealed class Builder
         var msgStatus = Msg("SCS_MsgStatus", Texts.Status,
             Btn("Ok"),
             GlobalBtn("Turn wear hints off", gWearHints, 1),
-            GlobalBtn("Turn wear hints on", gWearHints, 0));
+            GlobalBtn("Turn wear hints on", gWearHints, 0),
+            GlobalBtn("Use per-item wear", gPerItem, 0),
+            GlobalBtn("Use player-wide wear", gPerItem, 1));
 
         var quest = Add(new Quest(qMain, R)
         {
@@ -130,7 +156,11 @@ internal sealed class Builder
                 Vmad.Obj("SCS_MsgIntro", msgIntro), Vmad.Obj("SCS_MsgRepairWeapon", msgRepairW), Vmad.Obj("SCS_MsgRepairArmor", msgRepairA),
                 Vmad.Obj("SCS_MsgNoMats", msgNoMats), Vmad.Obj("SCS_MsgNoEmberMats", msgNoEmber), Vmad.Obj("SCS_MsgStatus", msgStatus),
                 Vmad.Obj("IngotIron", IngotIron), Vmad.Obj("LeatherStrips", LeatherStrips),
-                Vmad.Obj("Charcoal", Charcoal), Vmad.Obj("FireSalts", FireSalts)))
+                Vmad.Obj("Charcoal", Charcoal), Vmad.Obj("FireSalts", FireSalts),
+                Vmad.Obj("SCS_PerItemWear", gPerItem), Vmad.Obj("ArmorCuirass", ArmorCuirass),
+                Vmad.Obj("SCS_PerkWornValue", perk.FormKey),
+                Vmad.Obj("SCS_ValueTier1", lTier1), Vmad.Obj("SCS_ValueTier2", lTier2), Vmad.Obj("SCS_ValueTier3", lTier3),
+                Vmad.Obj("SCS_ValueHardened", lHard)))
             .WithAliasScripts(qMain, AliasPlayer, Vmad.Script("SCS_PlayerAliasScript",
                 Vmad.Obj("Wear", qMain),
                 Vmad.Obj("ArmorCuirass", ArmorCuirass),
@@ -161,6 +191,31 @@ internal sealed class Builder
         var g = new GlobalFloat(Id(edid), R) { EditorID = edid, Data = value };
         _mod.Globals.Add(g);
         return g.FormKey;
+    }
+
+    private FormKey List(string edid)
+    {
+        var l = new FormList(Id(edid), R) { EditorID = edid };
+        _mod.FormLists.Add(l);
+        return l.FormKey;
+    }
+
+    /// <summary>Mod Sell Prices x <paramref name="mult"/> for an item in <paramref name="list"/> (tab 1 = the item).</summary>
+    private static PerkEntryPointModifyValue SellPrice(FormKey list, float mult)
+    {
+        var inList = new IsInListConditionData();
+        inList.FormList.Link.SetTo(list);
+        var e = new PerkEntryPointModifyValue
+        {
+            EntryPoint = APerkEntryPointEffect.EntryType.ModSellPrices,
+            PerkConditionTabCount = 3,
+            Modification = PerkEntryPointModifyValue.ModificationType.Multiply,
+            Value = mult,
+            Rank = 0,
+            Priority = 0,
+        };
+        e.Conditions.Add(new PerkCondition { RunOnTabIndex = 1, Conditions = { Cond.Make(inList) } });
+        return e;
     }
 
     private FormKey Penalty(string edid, string name, ActorValue av, string description)

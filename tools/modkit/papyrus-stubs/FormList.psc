@@ -3,3 +3,6 @@ Scriptname FormList extends Form Hidden
 Bool Function HasForm(Form akForm) native
 Int Function GetSize() native
 Form Function GetAt(Int aiIndex) native
+Function AddForm(Form apForm) native
+Function RemoveAddedForm(Form apForm) native
+Function Revert() native
