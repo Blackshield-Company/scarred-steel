@@ -4,6 +4,10 @@ All notable changes to this project are documented here. Versions follow [Semant
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-03
+
+Still early beta. This release adds an optional per-item wear mode, documents sell-price stacking, and ships the lowercase Data-folder fix from master. 0.2.1 itself has not been playtested in game yet.
+
 ### Added
 - Per-item wear, an option (off by default). Switch it in Inspect Gear ("Use per-item wear" / "Use player-wide wear"). Wear then follows the weapon in your right hand and the body armor you wear: each base item keeps its own wear, tier and Hardened flag, and swapping gear swaps them, with no notice. Repairs fix the equipped item. Up to 64 items are remembered. Copies of the same base item share wear (base-game Papyrus can't tell them apart without SKSE).
 - In per-item mode, worn gear sells for less and repaired gear is worth more again: merchants pay 90% / 75% / 60% at tiers 1 / 2 / 3 and 115% for ember-hardened gear, through a hidden perk (Mod Sell Prices). Inventory values are unchanged.
@@ -15,11 +19,6 @@ All notable changes to this project are documented here. Versions follow [Semant
 
 ### Fixed
 - Per-item wear: a late unequip of the old cuirass no longer writes zero wear onto the piece just equipped. `SwapArmor(None)` returns if that piece is already `curArmor` and still worn.
-
-### Compatibility
-- Existing saves keep player-wide wear and their counters. 6 new records (FormIDs 0x826 to 0x82B), no FormID changed, no vanilla record edited. New script properties are filled from the plugin on load.
-
-### Fixed
 - The FOMOD now installs its Data folders in lowercase (`scripts/`, `seq/`, `sound/`, `sound/voice/`). The game opens them by their lowercase names. On Linux (Proton), a Data folder that also holds a capitalised copy of one of them from another mod is read only from the exact-case folder, so the compiled scripts, the SEQ file or the voice files could go unread. Nothing changes on Windows, where folder case does not matter. No FormIDs changed.
 
 ## [0.2.0] - 2026-10-13

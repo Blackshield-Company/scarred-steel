@@ -1,4 +1,4 @@
-# Design notes (v0.2.0, early beta; per-item wear added after 0.2.0)
+# Design notes (v0.2.1, early beta)
 
 ## Records (44, FormIDs 0x800-0x82B, ESL-flagged, Skyrim.esm only, no overrides)
 
