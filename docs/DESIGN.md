@@ -1,4 +1,4 @@
-# Design notes (v0.2.1, early beta)
+# Design notes (unreleased, early beta)
 
 ## Records (44, FormIDs 0x800-0x82B, ESL-flagged, Skyrim.esm only, no overrides)
 
@@ -26,7 +26,7 @@ Nothing is placed in the world. No new cells. No vanilla record is edited.
 | `SCS_PowerEffect` | 81D | MGEF (script) | `SCS_PowerEffectScript`. Hidden, no magnitude, no duration. |
 | `SCS_PowerInspect` | 81E | SPEL (lesser power) | "Inspect Gear". Voice equip type (`EquipType.Voice` 025BEE), same shape as CQM's power. |
 | `SCS_MsgIntro` | 81F | MESG | Shown once. |
-| `SCS_MsgRepairWeapon` / `Armor` | 820 / 821 | MESG | Repair, Ember repair, Not now. Ember button condition: `SCS_EmberPresent == 1`. Text args: wear, tier, full-repair skill (`%.0f`). |
+| `SCS_MsgRepairWeapon` / `Armor` | 820 / 821 | MESG | Repair, Ember repair, Not now. Ember button condition: `SCS_EmberPresent == 1`. Text args: wear, tier 1 / 2 / 3 thresholds, tier, full-repair skill (`%.0f`). |
 | `SCS_MsgNoMats` | 822 | MESG | Notice. Arg: leather strip count. |
 | `SCS_MsgNoEmberMats` | 823 | MESG | Notice. Arg: leather strip count. |
 | `SCS_MsgStatus` | 824 | MESG | Inspect Gear. Args: weapon wear, weapon tier, armor wear, armor tier, weapon hardened, armor hardened, wear hints, wear mode. Buttons: Ok; "Turn wear hints off" when `SCS_WearHints == 1`; "Turn wear hints on" when `SCS_WearHints == 0`; "Use per-item wear" when `SCS_PerItemWear == 0`; "Use player-wide wear" when `SCS_PerItemWear == 1`. Conditioned-out buttons still count in `Show()`. |
@@ -36,7 +36,7 @@ Nothing is placed in the world. No new cells. No vanilla record is edited.
 | `SCS_ValueHardened` | 82A | FLST (empty) | Per-item mode: base items that are ember-hardened. |
 | `SCS_PerkWornValue` | 82B | PERK (hidden, not playable) | Four Mod Sell Prices entries, Multiply, item tab (`RunOnTabIndex` 1) condition `IsInList`: tier 1 ×0.90, tier 2 ×0.75, tier 3 ×0.60, hardened ×1.15. Added to the player when per-item mode is turned on. |
 
-Vanilla records used (none edited): `PlayerRef` (000014), `EquipType.Voice` (025BEE), `ArmorCuirass` (06C0EC), `CraftingSmithingSharpeningWheel` (088108), `CraftingSmithingArmorTable` (0ADB78), `IngotIron` (05ACE4), `LeatherStrips` (0800E4), `Charcoal` (033760), `FireSalts` (03AD5E). Looked up in `_ref/fk/all.tsv`.
+Vanilla records used (none edited): `PlayerRef` (000014), `EquipType.Voice` (025BEE), `ArmorCuirass` (06C0EC), `ArmorHelmet` (06C0EE), `ArmorGauntlets` (06C0EF), `ArmorBoots` (06C0ED), `ArmorShield` (0965B2), `ArmorJewelry` (06BBE9), `ClothingBody` (0A8657), `ClothingHead` (10CD11), `ClothingCirclet` (10CD08), `ClothingHands` (10CD13), `ClothingFeet` (10CD12), `ClothingNecklace` (10CD0A), `ClothingRing` (10CD09), `CraftingSmithingSharpeningWheel` (088108), `CraftingSmithingArmorTable` (0ADB78), `IngotIron` (05ACE4), `LeatherStrips` (0800E4), `Charcoal` (033760), `FireSalts` (03AD5E). Looked up in `_ref/fk/all.tsv`. The extra keywords are properties on the controller (and `ClothingBody` on the player alias) so body armor can be told apart from a hood or other slot; they add no new FormIDs.
 
 ## Why two counters
 
@@ -48,8 +48,8 @@ Vanilla Papyrus cannot tag an individual inventory item and read that tag back l
 
 - `RegisterForAnimationEvent` for `weaponSwing`, `weaponLeftSwing`, `arrowRelease`, renewed in `OnInit`, `OnPlayerLoadGame`, and `OnLocationChange`. Each renew unregisters first, then registers, because a graph reload drops the game-side registration.
 - `OnAnimationEvent`: +1 weapon wear only if `player.IsInCombat()` and the event is one of those three.
-- `OnHit`: count only if `(akSource as Weapon)` or `akProjectile`, and `WornHasKeyword(ArmorCuirass)`. Power attacks add 2. Hits less than `SCS_HitCooldown` real seconds apart are ignored (`Utility.GetCurrentRealTime()` compared to a saved float; no timer).
-- `OnSit`: if the furniture base has `CraftingSmithingSharpeningWheel` and weapon wear > 0, the weapon repair menu. If it has `CraftingSmithingArmorTable` and armor wear > 0, the armor menu.
+- `OnHit`: count only if `(akSource as Weapon)` or `akProjectile`, and `WornHasKeyword(ArmorCuirass)` or `WornHasKeyword(ClothingBody)`. Power attacks add 2. Hits less than `SCS_HitCooldown` real seconds apart are ignored (`Utility.GetCurrentRealTime()` compared to a saved float; no timer).
+- `OnSit`: if the furniture base has `CraftingSmithingSharpeningWheel` and weapon wear > 0, the weapon repair menu. If it has `CraftingSmithingArmorTable` and armor wear > 0, the armor menu. In per-item mode the armor menu first runs `RefreshArmor`, so a stale current item that is no longer worn is not offered.
 
 The quest holds the counters, the hardened skip flags (script variables, saved with the quest), the menus, and the abilities. The power's `OnEffectStart` calls `UsePower`.
 
@@ -77,20 +77,20 @@ Why this and not the alternatives:
 
 - **Per instance (each copy):** needs an `ObjectReference` for an inventory item, which base-game Papyrus doesn't give, or SKSE's extra data. Not possible here.
 - **Per equip slot (one counter per body slot):** possible, but it isn't what was asked for. Swapping swords would still keep the wear.
-- **Per base form, read on demand:** without SKSE there is no `GetWornForm`, so the worn body armor can only be known from `OnObjectEquipped` / `OnObjectUnequipped`. The weapon comes from `GetEquippedWeapon(False)` (vanilla). That is why the table is keyed by base form and driven by equip events. It's the most robust option the base game allows. The cost is that copies of the same base item share wear.
+- **Per base form, read on demand:** without SKSE there is no `GetWornForm`. Equip events still drive the swap, and the weapon comes from `GetEquippedWeapon(False)` (vanilla). The worn body piece can also be found without SKSE by walking the inventory (`GetNumItems` / `GetNthForm` + `IsEquipped`) at repair, inspect, load, mode switch and the delayed equip re-check, never on every hit. That is why the table is keyed by base form. The cost is that copies of the same base item share wear.
 
 Details:
 
-- Equip events reach the controller through the player alias (`GearChanged`). It returns at once when the mode is off. Weapon changes are re-read once more after 1 s (`RegisterForSingleUpdate(1.0)`, single, not repeating) in case the hand wasn't settled when the event fired. An unequip and the matching equip can run as separate events. `GearChanged` only calls `SwapArmor(None)` when the unequipped form is `curArmor`. `SwapArmor` itself also returns, both before and after `StoreCurrent`, if `akNew` is None and the player still has `curArmor` equipped, so a late unequip cannot `Commit(0)` into a piece a later equip already made current.
-- On load in per-item mode the weapon is re-read and the remembered armor is checked with `IsEquipped`. If it isn't worn any more, armor wear goes to 0 until body armor is equipped.
-- Switching on hands the existing counters to the gear: the weapon counter to the right-hand weapon (or the next one equipped), the armor counter to the next body armor equipped (`armorPending`), because worn armor can't be read without SKSE.
+- Equip events reach the controller through the player alias (`GearChanged`). It returns at once when the mode is off. Only a body piece (`IsBodyArmor`: `ArmorCuirass` or `ClothingBody`, and not a helmet, hood, gloves, boots, shield or jewelry) can become `curArmor`. A hooded robe (`ClothingBody` + a head keyword) is allowed; a hood tagged only with `ArmorHelmet` / `ClothingHead` / `ClothingCirclet`, or with those and `ArmorCuirass` but no `ClothingBody`, is not. Weapon and armor changes are re-read once more after 1 s (`RegisterForSingleUpdate(1.0)`, single, not repeating) in case the hand or a custom-slot unequip wasn't settled when the event fired. An unequip and the matching equip can run as separate events. `GearChanged` only calls `SwapArmor(None)` when the unequipped form is `curArmor`. `SwapArmor` itself also returns, both before and after `StoreCurrent`, if `akNew` is None and the player still has `curArmor` equipped, so a late unequip cannot `Commit(0)` into a piece a later equip already made current. `RefreshArmor` is not called from that unequip path: if `curArmor` was already cleared, a scan would otherwise `StoreCurrent` the zeroed counter onto the piece already worn. After the 1 s re-check, or at repair, inspect and load, `RefreshArmor` either hands the live counter to a worn body piece when `curArmor` is stale or not body armor, or, if `curArmor` was already cleared, loads that piece's own table slot.
+- On load in per-item mode the weapon is re-read and `RefreshArmor` runs. If the remembered armor is no longer worn, the live counter is attached to the body armor that is worn; if none is worn, armor wear goes to 0 until body armor is equipped.
+- Switching on hands the existing counters to the gear: the weapon counter to the right-hand weapon (or the next one equipped), the armor counter to the body armor already worn (`FindWornBodyArmor`). If none is found, the counter is handed to the next body armor equipped (`armorPending`).
 - Table full: the oldest slot that isn't equipped is reused, and its item leaves the price lists.
 - Value: Papyrus can't change an item's gold value without SKSE (`SetGoldValue`, which would also apply to every copy and isn't saved). A perk with Mod Sell Prices entries is base-game and stacks with Speech perks. The script keeps each tracked base item in the list for its tier (and the hardened list), and the perk's item-tab `IsInList` conditions pick the multiplier. Empty lists, the default, change nothing. A hardened item that has worn again is in both a tier list and `SCS_ValueHardened`, so the two Multiply entries stack: 1.15 × 0.90 = 103.5% (Nicked/Scuffed), 1.15 × 0.75 = 86.25% (Dulled/Dented), 1.15 × 0.60 = 69% (Blunted/Battered). That stacking is intended.
 - "Notices only for equipped or favorited items": notices already come only from tier changes of the counters, which in per-item mode are the equipped gear's. Favorites need SKSE (`Game.IsObjectFavorited`), so they are not checked.
-- Not tracked: the left hand, helmet, gloves, boots and shield. This matches the player-wide mode, where armor wear also needs a cuirass.
+- Not tracked: the left hand, helmet, hood, gloves, boots, shield and jewelry. Armor wear counts while a body piece with `ArmorCuirass` or `ClothingBody` is worn. A zero-rated clothing body piece is still body armor; a zero-rated hood is not.
 
 Save compatibility: new FormIDs only (0x826-0x82B). New script properties and variables start empty on an old save and are filled from the plugin or created on the first load (`EnsureTable`). The default mode is 0, so nothing changes until the player switches.
 
 ## No polling
 
-No `RegisterForUpdate` or loop that waits on time. The one exception is per-item mode: after an equipment change the controller does one `RegisterForSingleUpdate(1.0)` re-check of the right hand. It never repeats on its own. Swing wear is an animation event. Armor wear is `OnHit`. Repair is `OnSit`. Load and location change only re-register animation events and, on load, refresh the ember flag and the abilities.
+No `RegisterForUpdate` or loop that waits on time. The one exception is per-item mode: after an equipment change the controller does one `RegisterForSingleUpdate(1.0)` re-check of the right hand and of the worn body armor. It never repeats on its own. Swing wear is an animation event. Armor wear is `OnHit`. Repair is `OnSit`. Load and location change only re-register animation events and, on load, refresh the ember flag and the abilities.

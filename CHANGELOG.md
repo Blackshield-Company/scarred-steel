@@ -4,6 +4,14 @@ All notable changes to this project are documented here. Versions follow [Semant
 
 ## [Unreleased]
 
+### Fixed
+- Per-item wear: a workbench repair no longer applies to an unequipped item (for example a hood in a non-vanilla slot that had become the current "body armor"). Repair, inspect, load and the delayed equip re-check now require the current armor to still be worn, and if it is not they attach the counter to the body piece you are wearing. A late unequip still cannot write zero wear onto a piece a later equip already made current.
+
+### Changed
+- Per-item wear treats body armor as a cuirass (`ArmorCuirass`) or a clothing body piece (`ClothingBody`). Helmets, hoods, circlets, gloves, boots, shields and jewelry are not tracked, even when a mod also tags them with `ArmorCuirass`. A hooded robe (`ClothingBody` plus a head keyword) still counts as body armor. Hits also count while a `ClothingBody` piece is worn.
+- Switching per-item wear on now finds the body armor you are already wearing when it can, so you do not have to re-equip it. If none is found, the old "re-equip your body armor" notice still appears.
+- The repair menus explain that wear is a counter and show the tier thresholds. A finished repair says "Your weapon was repaired." or "Your body armor was repaired." (the item's own name is not available without SKSE).
+
 ## [0.2.1] - 2026-12-03
 
 Still early beta. This release adds an optional per-item wear mode, documents sell-price stacking, and ships the lowercase Data-folder fix from master. 0.2.1 itself has not been playtested in game yet.

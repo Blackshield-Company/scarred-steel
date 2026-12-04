@@ -4,6 +4,10 @@ Default (SCS_PerItemWear 0): one counter for weapons and one for armor, player-w
 Per item (SCS_PerItemWear 1): the same two counters follow the equipped right-hand
 weapon and the worn body armor. Each base item's wear is kept in a small table and
 swapped in on equip, so penalties, tiers and repairs work exactly as before.
+Body armor is a cuirass (ArmorCuirass) or clothing body piece (ClothingBody), not a
+helmet, hood, gloves, boots, shield or jewelry. Repair and inspect re-check that
+the current armor is still equipped, and if it is not they find the worn body
+piece by walking the inventory (GetNthForm + IsEquipped). No SKSE.
 Menus come from the lesser power and from OnSit. Wear comes from alias events.
 No RegisterForUpdate. The only update is one single re-check after an equip change
 in per-item mode.}
@@ -49,6 +53,18 @@ Ingredient Property FireSalts Auto
 GlobalVariable Property SCS_PerItemWear Auto
 {0: player-wide wear (default). 1: wear per base item, following what you have equipped.}
 Keyword Property ArmorCuirass Auto
+Keyword Property ArmorHelmet Auto
+Keyword Property ArmorGauntlets Auto
+Keyword Property ArmorBoots Auto
+Keyword Property ArmorShield Auto
+Keyword Property ArmorJewelry Auto
+Keyword Property ClothingBody Auto
+Keyword Property ClothingHead Auto
+Keyword Property ClothingCirclet Auto
+Keyword Property ClothingHands Auto
+Keyword Property ClothingFeet Auto
+Keyword Property ClothingNecklace Auto
+Keyword Property ClothingRing Auto
 Perk Property SCS_PerkWornValue Auto
 {Hidden perk: merchants pay less for worn gear and more for ember-hardened gear (per-item mode only).}
 FormList Property SCS_ValueTier1 Auto
@@ -69,6 +85,7 @@ Form curArmor
 Bool armorPending = False ; the player-wide armor counter goes to the next body armor equipped
 Bool weaponPending = False ; same for the weapon counter when nothing was in the right hand
 Bool perItemActive = False ; what the script last switched to; differs from SCS_PerItemWear after a console `set`
+Bool resolvingArmor = False ; RefreshArmor is not re-entered from StoreCurrent or a nested equip event
 
 Event OnInit()
 	GameLoaded()
@@ -81,10 +98,7 @@ Function GameLoaded()
 	Reconcile()
 	If IsPerItem()
 		RefreshWeapon()
-		Actor player = Game.GetPlayer()
-		If curArmor && player && !player.IsEquipped(curArmor)
-			SwapArmor(None)
-		EndIf
+		RefreshArmor()
 	EndIf
 	Sync(False)
 EndFunction
@@ -143,6 +157,10 @@ EndFunction
 ; Called by the lesser power.
 Function UsePower()
 	Reconcile()
+	If IsPerItem()
+		RefreshWeapon()
+		RefreshArmor()
+	EndIf
 	Sync(False)
 	Float mode = 0.0
 	If IsPerItem()
@@ -166,9 +184,9 @@ EndFunction
 ; Per-item wear
 ; ---------------------------------------------------------------------------
 
-; On: the current weapon counter becomes the equipped weapon's wear. Body armor
-; can't be identified without SKSE until it is equipped, so the armor counter is
-; handed to the next body armor you put on (re-equipping the current one works).
+; On: the current weapon counter becomes the equipped weapon's wear. The worn
+; body armor is found with IsEquipped / an inventory walk (no SKSE). If none is
+; found, the armor counter is handed to the next body armor you put on.
 ; Off: the equipped items' wear stays on the two counters; the table is kept for
 ; the next time the option is turned on; sell-price lists are cleared.
 Function SetPerItem(Bool abOn)
@@ -195,14 +213,22 @@ Function SetPerItem(Bool abOn)
 			weaponPending = True
 		EndIf
 		armorPending = SCS_ArmorWear.GetValue() > 0.0 || SCS_ArmorHardened.GetValueInt() == 1
-		If !armorPending
-			Commit(False, 0.0, False)
+		Form worn = FindWornBodyArmor()
+		If worn
+			armorPending = False
+			curArmor = worn
+			StoreCurrent(False)
+			Debug.Notification("Per-item wear on.")
+		Else
+			If !armorPending
+				Commit(False, 0.0, False)
+			EndIf
+			Debug.Notification("Per-item wear on. Re-equip your body armor to track it.")
 		EndIf
 		If player && SCS_PerkWornValue && !player.HasPerk(SCS_PerkWornValue)
 			player.AddPerk(SCS_PerkWornValue)
 		EndIf
 		RebuildValueLists()
-		Debug.Notification("Per-item wear on. Re-equip your body armor to track it.")
 		Debug.Trace("[ScarredSteel] SCS_ per-item wear on")
 	Else
 		If !IsPerItem()
@@ -234,18 +260,25 @@ Function GearChanged(Form akBaseObject, Bool abEquipped)
 	If akBaseObject as Weapon
 		RefreshWeapon()
 		RegisterForSingleUpdate(1.0) ; one re-check, in case the hand was not settled yet
-	ElseIf (akBaseObject as Armor) && ArmorCuirass && akBaseObject.HasKeyword(ArmorCuirass)
-		If abEquipped
-			SwapArmor(akBaseObject)
-		ElseIf akBaseObject == curArmor
-			SwapArmor(None)
+	ElseIf akBaseObject as Armor
+		If IsBodyArmor(akBaseObject)
+			If abEquipped
+				SwapArmor(akBaseObject)
+			ElseIf akBaseObject == curArmor
+				; Do not RefreshArmor here: a late unequip can run before the matching
+				; equip has set curArmor, and a scan-and-store would write the zeroed
+				; counter onto the piece already worn (the StoreCurrent interleave).
+				SwapArmor(None)
+			EndIf
 		EndIf
+		RegisterForSingleUpdate(1.0) ; find a worn body piece if the last current one was not a cuirass
 	EndIf
 EndFunction
 
 Event OnUpdate()
 	If IsPerItem()
 		RefreshWeapon()
+		RefreshArmor()
 	EndIf
 EndEvent
 
@@ -303,6 +336,120 @@ EndFunction
 Bool Function ArmorStillWorn()
 	Actor player = Game.GetPlayer()
 	Return curArmor && player && player.IsEquipped(curArmor)
+EndFunction
+
+; Body armor only: a cuirass or a clothing body piece. Helmets, hoods, circlets,
+; gloves, boots, shields and jewelry are not, even if a mod also tagged them with
+; ArmorCuirass. A hooded robe (ClothingBody + ClothingHead) still counts as body
+; armor. Zero armor rating does not matter; the game has no vanilla rating query.
+Bool Function IsBodyArmor(Form f)
+	If !(f as Armor)
+		Return False
+	EndIf
+	Bool isCuirass = ArmorCuirass && f.HasKeyword(ArmorCuirass)
+	Bool isClothes = ClothingBody && f.HasKeyword(ClothingBody)
+	If !isCuirass && !isClothes
+		Return False
+	EndIf
+	Bool isHead = (ArmorHelmet && f.HasKeyword(ArmorHelmet)) || (ClothingHead && f.HasKeyword(ClothingHead)) || (ClothingCirclet && f.HasKeyword(ClothingCirclet))
+	If isHead && !isClothes
+		Return False ; a hood or helmet, including one mis-tagged with ArmorCuirass
+	EndIf
+	If (ArmorGauntlets && f.HasKeyword(ArmorGauntlets)) || (ClothingHands && f.HasKeyword(ClothingHands))
+		Return False
+	EndIf
+	If (ArmorBoots && f.HasKeyword(ArmorBoots)) || (ClothingFeet && f.HasKeyword(ClothingFeet))
+		Return False
+	EndIf
+	If (ArmorShield && f.HasKeyword(ArmorShield)) || (ArmorJewelry && f.HasKeyword(ArmorJewelry))
+		Return False
+	EndIf
+	If (ClothingNecklace && f.HasKeyword(ClothingNecklace)) || (ClothingRing && f.HasKeyword(ClothingRing))
+		Return False
+	EndIf
+	Return True
+EndFunction
+
+; The body armor the player is wearing. Prefers a still-valid curArmor so a scan
+; does not flip between two body pieces mid-fight. Without SKSE there is no
+; GetWornForm, so this walks the inventory once; call it at repair, inspect,
+; load, mode switch, and the delayed equip re-check, not on every hit.
+Form Function FindWornBodyArmor()
+	Actor player = Game.GetPlayer()
+	If !player
+		Return None
+	EndIf
+	If curArmor && player.IsEquipped(curArmor) && IsBodyArmor(curArmor)
+		Return curArmor
+	EndIf
+	Int n = player.GetNumItems()
+	Int i = 0
+	Form clothes = None
+	While i < n
+		Form f = player.GetNthForm(i)
+		If f && player.IsEquipped(f) && IsBodyArmor(f)
+			If ArmorCuirass && f.HasKeyword(ArmorCuirass)
+				Return f
+			EndIf
+			If !clothes
+				clothes = f
+			EndIf
+		EndIf
+		i += 1
+	EndWhile
+	Return clothes
+EndFunction
+
+; Re-attach the armor counter to the body piece that is actually worn.
+; If curArmor is stale (unequipped, or a hood that should never have been
+; current), the live counter is handed to the worn body piece and is not
+; written into the stale item. If curArmor was already cleared (a normal
+; unequip that stored and zeroed the counter), the worn piece's own table
+; slot is loaded instead, so a delayed scan cannot StoreCurrent(0) onto it.
+Function RefreshArmor()
+	If resolvingArmor || !IsPerItem()
+		Return
+	EndIf
+	resolvingArmor = True
+	Form worn = FindWornBodyArmor()
+	If curArmor && curArmor == worn
+		resolvingArmor = False
+		Return
+	EndIf
+	If worn
+		If armorPending
+			armorPending = False
+			curArmor = worn
+			StoreCurrent(False)
+			resolvingArmor = False
+			Return
+		EndIf
+		If curArmor && (!ArmorStillWorn() || !IsBodyArmor(curArmor))
+			curArmor = worn
+			StoreCurrent(False)
+			resolvingArmor = False
+			Return
+		EndIf
+		If !curArmor
+			curArmor = worn
+			LoadCurrent(False)
+			resolvingArmor = False
+			Return
+		EndIf
+		resolvingArmor = False
+		Return
+	EndIf
+	If curArmor && (!ArmorStillWorn() || !IsBodyArmor(curArmor))
+		If !ArmorStillWorn()
+			SwapArmor(None)
+		Else
+			StoreCurrent(False)
+			curArmor = None
+			armorPending = False
+			LoadCurrent(False)
+		EndIf
+	EndIf
+	resolvingArmor = False
 EndFunction
 
 Form Function CurrentItem(Bool weapon)
@@ -468,8 +615,13 @@ Function AddArmorWear(Int amount)
 		Return
 	EndIf
 	Reconcile()
-	If IsPerItem() && !curArmor && !armorPending
-		Return ; body armor not identified yet (re-equip it after turning per-item wear on)
+	If IsPerItem()
+		If !ArmorStillWorn() && !armorPending
+			RefreshArmor()
+		EndIf
+		If !curArmor && !armorPending
+			Return ; body armor not identified yet (re-equip it after turning per-item wear on)
+		EndIf
 	EndIf
 	If SCS_ArmorHardened.GetValueInt() == 1
 		If armorSkip
@@ -492,6 +644,16 @@ Function OfferArmorRepair()
 EndFunction
 
 Function OfferRepair(Bool weapon)
+	If IsPerItem()
+		If weapon
+			RefreshWeapon()
+		Else
+			RefreshArmor()
+			If !curArmor && !armorPending
+				Return
+			EndIf
+		EndIf
+	EndIf
 	Float wear = WearValue(weapon)
 	If wear <= 0.0
 		Return
@@ -499,9 +661,9 @@ Function OfferRepair(Bool weapon)
 	Int tier = TierOf(weapon, wear)
 	Int choice = -1
 	If weapon
-		choice = SCS_MsgRepairWeapon.Show(wear, tier as Float, SCS_FullRepairSkill.GetValue())
+		choice = SCS_MsgRepairWeapon.Show(wear, SCS_WeaponTier1.GetValue(), SCS_WeaponTier2.GetValue(), SCS_WeaponTier3.GetValue(), tier as Float, SCS_FullRepairSkill.GetValue())
 	Else
-		choice = SCS_MsgRepairArmor.Show(wear, tier as Float, SCS_FullRepairSkill.GetValue())
+		choice = SCS_MsgRepairArmor.Show(wear, SCS_ArmorTier1.GetValue(), SCS_ArmorTier2.GetValue(), SCS_ArmorTier3.GetValue(), tier as Float, SCS_FullRepairSkill.GetValue())
 	EndIf
 	If choice == 0
 		DoRepair(weapon, False)
@@ -563,10 +725,18 @@ Function DoRepair(Bool weapon, Bool ember)
 		StoreCurrent(weapon)
 	EndIf
 	If ember
-		Debug.Notification("Hardened until the next repair.")
+		If weapon
+			Debug.Notification("Your weapon was hardened until the next repair.")
+		Else
+			Debug.Notification("Your body armor was hardened until the next repair.")
+		EndIf
 		Debug.Trace("[ScarredSteel] SCS_ ember repair")
 	ElseIf TierOf(weapon, WearValue(weapon)) == tierBefore || SCS_WearHints.GetValueInt() == 0
-		Debug.Notification("Repaired.")
+		If weapon
+			Debug.Notification("Your weapon was repaired.")
+		Else
+			Debug.Notification("Your body armor was repaired.")
+		EndIf
 		Debug.Trace("[ScarredSteel] SCS_ repair")
 	Else
 		Debug.Trace("[ScarredSteel] SCS_ repair")

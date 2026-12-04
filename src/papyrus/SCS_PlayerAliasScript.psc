@@ -4,6 +4,7 @@ Registrations are renewed on init, load, and location change. No update loop.}
 
 SCS_WearScript Property Wear Auto
 Keyword Property ArmorCuirass Auto
+Keyword Property ClothingBody Auto
 Keyword Property CraftingSmithingSharpeningWheel Auto
 Keyword Property CraftingSmithingArmorTable Auto
 GlobalVariable Property SCS_HitCooldown Auto
@@ -49,7 +50,14 @@ Event OnHit(ObjectReference akAggressor, Form akSource, Projectile akProjectile,
 	If !player
 		player = Game.GetPlayer()
 	EndIf
-	If !player || !player.WornHasKeyword(ArmorCuirass)
+	If !player
+		Return
+	EndIf
+	Bool hasBody = ArmorCuirass && player.WornHasKeyword(ArmorCuirass)
+	If !hasBody && ClothingBody
+		hasBody = player.WornHasKeyword(ClothingBody)
+	EndIf
+	If !hasBody
 		Return
 	EndIf
 	Float now = Utility.GetCurrentRealTime()

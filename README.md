@@ -23,7 +23,7 @@ Wear is two counters on the player, weapon and armor. It is not stored on the it
 
 1. At the start you learn the lesser power **Inspect Gear** and see a short note once (`SCS_IntroShown`).
 2. **Weapon wear.** A `weaponSwing`, `weaponLeftSwing`, or `arrowRelease` animation adds 1, and only while you are in combat. The alias registers for those events on start, on load, and on a location change, because a graph reload can drop the registration.
-3. **Armor wear.** A hit whose source is a weapon, or that carries a projectile, adds 1 while you wear a body piece with `ArmorCuirass`. A power attack adds 2. Hits closer than `SCS_HitCooldown` (0.5) real seconds are ignored. The check uses `Utility.GetCurrentRealTime()`. There is no timer.
+3. **Armor wear.** A hit whose source is a weapon, or that carries a projectile, adds 1 while you wear a body piece with `ArmorCuirass` or `ClothingBody`. A power attack adds 2. Hits closer than `SCS_HitCooldown` (0.5) real seconds are ignored. The check uses `Utility.GetCurrentRealTime()`. There is no timer.
 4. **Tiers.** The counter is compared to console globals. Only the current tier's ability is on you. A notice appears only when the tier changes, and only if wear hints are on (`SCS_WearHints`). Counters stop at the tier 3 threshold.
 
 | Weapon tier | Name | At | Effect |
@@ -60,14 +60,14 @@ No `RegisterForUpdate`. Tier changes happen on the swing, hit, repair, and load 
 
 Off by default. Turn it on with **Inspect Gear → Use per-item wear** (or `set SCS_PerItemWear to 1` in the console; the switch finishes on the next swing, hit, equip, Inspect Gear or load). **Use player-wide wear** switches back.
 
-- **What is tracked:** the weapon in your right hand (or your bow) and the body armor (cuirass) you wear. Each keeps its own wear, tier and Hardened flag. Equip a different sword and its own wear, penalty and tier apply. Equip the old one again and its wear comes back.
+- **What is tracked:** the weapon in your right hand (or your bow) and the body armor you wear (a cuirass or a clothing body piece, not a helmet, hood, gloves, boots, shield or jewelry). Each keeps its own wear, tier and Hardened flag. Equip a different sword and its own wear, penalty and tier apply. Equip the old one again and its wear comes back.
 - **Per base item, not per copy.** Base-game Papyrus (no SKSE) can't tell two Iron Swords apart, so every copy of the same item shares one wear value. Unique, enchanted-by-you and Ember Smithing items are separate base items, so they are tracked separately.
-- **Repairs** fix the item you have equipped: the grindstone repairs the weapon in your right hand, the workbench repairs the body armor you are wearing. The repair menus say so.
+- **Repairs** fix the item you have equipped: the grindstone repairs the weapon in your right hand, the workbench repairs the body armor you are wearing, not a hood or an item in your pack. If the remembered piece is no longer worn, the workbench attaches the wear to the body armor you have on before offering repair. The repair menus say so, explain that wear is a counter, and show the tier thresholds. A finished repair says "Your weapon was repaired." or "Your body armor was repaired."
 - **Worn gear sells for less, repaired gear is worth more.** A merchant pays 90% for a Nicked or Scuffed item, 75% for Dulled or Dented, 60% for Blunted or Battered. Repairing it brings the price back up, and an ember-hardened item sells for 115%. An ember-hardened item that has worn again sits in both lists, and the two multipliers stack: a hardened Nicked or Scuffed piece sells for 103.5% (1.15 × 0.90), hardened Dulled or Dented for 86.25% (1.15 × 0.75), and hardened Blunted or Battered for 69% (1.15 × 0.60). This is a hidden perk added when you turn the option on, reading lists the script keeps. It changes what merchants pay, not the value shown in your inventory.
 - **Wear notices** come only from the gear you have equipped, and only when its tier changes from wear or repair. Swapping gear never shows a notice.
-- **Switching on:** your current weapon wear goes to the weapon in your right hand (or to the next weapon you equip if your hands are empty). Your current armor wear goes to the next body armor you put on. Re-equip your body armor once after switching so the mod knows which piece you're wearing. Until then armor wear is held for it.
+- **Switching on:** your current weapon wear goes to the weapon in your right hand (or to the next weapon you equip if your hands are empty). Your current armor wear goes to the body armor you are already wearing. If none is found, it is held for the next body armor you put on, and you are asked to re-equip once.
 - **Switching off:** the wear of what you have equipped stays on the two player-wide counters, and the per-item table is kept for the next time you turn it on. Sell prices go back to normal.
-- **Limits:** up to 64 items are remembered. Past that, the oldest one that isn't equipped is forgotten (it starts fresh). Left-hand weapons, helmets, gloves, boots and shields are not tracked. Favorited items are not checked: base-game Papyrus can't read favorites without SKSE, so notices follow equipped gear only.
+- **Limits:** up to 64 items are remembered. Past that, the oldest one that isn't equipped is forgotten (it starts fresh). Left-hand weapons, helmets, hoods, gloves, boots, shields and jewelry are not tracked. Favorited items are not checked: base-game Papyrus can't read favorites without SKSE, so notices follow equipped gear only.
 
 ### Save compatibility
 
@@ -109,12 +109,12 @@ No shared records with the other mods in the series. Prefix `SCS_`. No vanilla o
 ## Known issues (early beta)
 
 - Not playtested in game.
-- By default wear is two counters, weapon and armor, not a value on each item. Swapping weapons does not reset weapon wear. Per-item wear (an option) tracks each base item, so copies of the same item share wear. Vanilla Papyrus cannot tag individual copies. A bow and a sword share the weapon counter. Helmets, gloves, boots, and shields are not tracked; armor wear counts only while a piece with `ArmorCuirass` is worn.
+- By default wear is two counters, weapon and armor, not a value on each item. Swapping weapons does not reset weapon wear. Per-item wear (an option) tracks each base item, so copies of the same item share wear. Vanilla Papyrus cannot tag individual copies. A bow and a sword share the weapon counter. Helmets, hoods, gloves, boots, shields and jewelry are not tracked; armor wear counts only while a piece with `ArmorCuirass` or `ClothingBody` is worn.
 - Swings count only in combat. The swing that starts a fight may not count. Unarmed, most spells, and falls do not wear armor. Only a weapon source or a projectile does.
 - A power attack is one event. While Hardened, that event either counts as 2 or is skipped. It is not halved to 1.
 - Animation registrations can drop when the graph reloads. The alias re-registers on init, on load, and on a location change. A swing in that same moment can be missed.
 - The repair menu uses OnSit. The vanilla crafting menu may also open. Chairs, forges, and enchanting tables do not offer repair.
-- Nothing is placed in the world. There is no per-frame script. In per-item mode, an equipment change triggers one single re-check a second later. Nothing repeats.
+- Nothing is placed in the world. There is no per-frame script. In per-item mode, an equipment change triggers one single re-check a second later, for the right hand and for the worn body armor. Nothing repeats.
 - Per-item sell prices come from a hidden perk with Mod Sell Prices entries conditioned on the item. This has not been checked at a merchant in game yet.
 
 ## Building
