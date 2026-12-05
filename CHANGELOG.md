@@ -4,6 +4,10 @@ All notable changes to this project are documented here. Versions follow [Semant
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-12-05
+
+Still early beta. This release counts wear on modded body armor that uses ArmorHeavy, ArmorLight or ArmorClothing, and the wear notices and Active Effects now say "weapon" instead of "blade." 0.2.3 itself has not been playtested in game yet.
+
 ### Fixed
 - Armor wear was skipped for body pieces that do not carry `ArmorCuirass` or `ClothingBody`. Many armor mods use `ArmorHeavy`, `ArmorLight` or `ArmorClothing` instead. Hits now also count while one of those class keywords is worn, and per-item wear treats such a piece as body armor unless it also has a helmet, hood, gloves, boots, shield or jewelry keyword. A slot mask still needs SKSE, so a piece with no body or class keyword is still skipped. Those class keywords also appear on shields, helmets, gloves and boots, so in player-wide mode wear can also count when only a class-tagged shield, helmet, gloves or boots is worn.
 

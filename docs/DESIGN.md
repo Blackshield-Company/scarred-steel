@@ -1,4 +1,4 @@
-# Design notes (v0.2.2, early beta)
+# Design notes (v0.2.3, early beta)
 
 ## Records (44, FormIDs 0x800-0x82B, ESL-flagged, Skyrim.esm only, no overrides)
 
