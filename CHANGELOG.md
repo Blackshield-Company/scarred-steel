@@ -4,6 +4,12 @@ All notable changes to this project are documented here. Versions follow [Semant
 
 ## [Unreleased]
 
+### Fixed
+- Armor wear was skipped for body pieces that do not carry `ArmorCuirass` or `ClothingBody`. Many armor mods use `ArmorHeavy`, `ArmorLight` or `ArmorClothing` instead. Hits now also count while one of those class keywords is worn, and per-item wear treats such a piece as body armor unless it also has a helmet, hood, gloves, boots, shield or jewelry keyword. A slot mask still needs SKSE, so a piece with no body or class keyword is still skipped. Without SKSE, `ArmorHeavy` / `ArmorLight` / `ArmorClothing` also appear on helmets, gloves and boots, so player-wide wear can accrue when only those are worn.
+
+### Changed
+- Wear hints now say "weapon" instead of "blade" ("Your weapon is nicked (Nicked)", and the same for Dulled, Blunted, and "keen again"), so the notice is right for a warhammer, a bow, or any other weapon type.
+
 ## [0.2.2] - 2026-12-04
 
 Still early beta. This release fixes per-item workbench repair so it no longer applies to an unequipped item, such as a hood that had become the tracked body armor. After you turn per-item wear on, re-equip your body armor once so it is tracked. Not playtested in game yet.

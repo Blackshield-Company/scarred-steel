@@ -23,7 +23,7 @@ Wear is two counters on the player, weapon and armor. It is not stored on the it
 
 1. At the start you learn the lesser power **Inspect Gear** and see a short note once (`SCS_IntroShown`).
 2. **Weapon wear.** A `weaponSwing`, `weaponLeftSwing`, or `arrowRelease` animation adds 1, and only while you are in combat. The alias registers for those events on start, on load, and on a location change, because a graph reload can drop the registration.
-3. **Armor wear.** A hit whose source is a weapon, or that carries a projectile, adds 1 while you wear a body piece with `ArmorCuirass` or `ClothingBody`. A power attack adds 2. Hits closer than `SCS_HitCooldown` (0.5) real seconds are ignored. The check uses `Utility.GetCurrentRealTime()`. There is no timer.
+3. **Armor wear.** A hit whose source is a weapon, or that carries a projectile, adds 1 while you wear a body piece with `ArmorCuirass` or `ClothingBody`, or a class keyword (`ArmorHeavy`, `ArmorLight` or `ArmorClothing`) for modded pieces that omit those two. A power attack adds 2. Hits closer than `SCS_HitCooldown` (0.5) real seconds are ignored. The check uses `Utility.GetCurrentRealTime()`. There is no timer.
 4. **Tiers.** The counter is compared to console globals. Only the current tier's ability is on you. A notice appears only when the tier changes, and only if wear hints are on (`SCS_WearHints`). Counters stop at the tier 3 threshold.
 
 | Weapon tier | Name | At | Effect |
@@ -109,7 +109,7 @@ No shared records with the other mods in the series. Prefix `SCS_`. No vanilla o
 ## Known issues (early beta)
 
 - Not playtested in game.
-- By default wear is two counters, weapon and armor, not a value on each item. Swapping weapons does not reset weapon wear. Per-item wear (an option) tracks each base item, so copies of the same item share wear. Vanilla Papyrus cannot tag individual copies. A bow and a sword share the weapon counter. Helmets, hoods, gloves, boots, shields and jewelry are not tracked when they carry the usual slot keywords; armor wear counts while a piece with `ArmorCuirass` or `ClothingBody` is worn. A hood tagged only `ArmorCuirass` still counts as body armor (a slot mask needs SKSE).
+- By default wear is two counters, weapon and armor, not a value on each item. Swapping weapons does not reset weapon wear. Per-item wear (an option) tracks each base item, so copies of the same item share wear. Vanilla Papyrus cannot tag individual copies. A bow and a sword share the weapon counter. Helmets, hoods, gloves, boots, shields and jewelry are not tracked when they carry the usual slot keywords; armor wear counts while a piece with `ArmorCuirass` or `ClothingBody` is worn, or with `ArmorHeavy`, `ArmorLight` or `ArmorClothing` for modded body pieces that omit those two. A hood tagged only `ArmorCuirass` still counts as body armor (a slot mask needs SKSE).
 - Swings count only in combat. The swing that starts a fight may not count. Unarmed, most spells, and falls do not wear armor. Only a weapon source or a projectile does.
 - A power attack is one event. While Hardened, that event either counts as 2 or is skipped. It is not halved to 1.
 - Animation registrations can drop when the graph reloads. The alias re-registers on init, on load, and on a location change. A swing in that same moment can be missed.

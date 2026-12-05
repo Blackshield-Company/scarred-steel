@@ -14,7 +14,7 @@ In game (not done yet; please help). The power is "Inspect Gear". Plugin FormIDs
 2. **Weapon wear**
    - [ ] Out of combat, swing a weapon. `SCS_WeaponWear` stays 0.
    - [ ] In combat, a right swing, a left swing, and a bow shot each add 1. `getglobalvalue SCS_WeaponWear`.
-   - [ ] At 60 / 150 / 260 the notice is "Your blade is nicked (Nicked)" / "Your blade is dulling (Dulled)" / "Your blade is blunted (Blunted)". The matching ability is the only weapon ability on you. Active effects show the penalty.
+   - [ ] At 60 / 150 / 260 the notice is "Your weapon is nicked (Nicked)" / "Your weapon is dulling (Dulled)" / "Your weapon is blunted (Blunted)". The matching ability is the only weapon ability on you. Active effects show the penalty.
    - [ ] Further swings do not raise wear past 260. No second notice while the tier stays the same.
 3. **Armor wear**
    - [ ] With no cuirass, weapon hits do not raise `SCS_ArmorWear`.
@@ -27,8 +27,8 @@ In game (not done yet; please help). The power is "Inspect Gear". Plugin FormIDs
    - [ ] Sit in a chair, or use a forge: no repair menu.
    - [ ] With weapon wear, use a grindstone: Repair / Ember repair / Not now. Not now changes nothing. Without Ember Smithing, Ember repair is absent and `SCS_EmberPresent` is 0.
    - [ ] Repair without 1 iron ingot and 1 leather strips: the notice, and wear unchanged.
-   - [ ] Smithing below 30: a tier 2 weapon (wear 150 or more, below 260) goes to 60 and the notice is "Your blade is nicked (Nicked)". Hardened clears.
-   - [ ] Smithing 30 or above: the counter goes to 0 and the notice is "Your blade is keen again (Keen)".
+   - [ ] Smithing below 30: a tier 2 weapon (wear 150 or more, below 260) goes to 60 and the notice is "Your weapon is nicked (Nicked)". Hardened clears.
+   - [ ] Smithing 30 or above: the counter goes to 0 and the notice is "Your weapon is keen again (Keen)".
    - [ ] Workbench, with armor wear: 1 iron ingot and 2 leather strips. Same skill rule. Tier 1 goes to 0.
    - [ ] The armor repair menu shows the wear counter and the thresholds (Scuffed at 40, Dented at 100, Battered at 180 by default), and says wear is a counter, not a percent or a bar. After a repair that does not also show a tier notice, the confirmation is "Your body armor was repaired." (or "Your weapon was repaired." at the grindstone), not only "Repaired."
 6. **Ember repair** (Ember Smithing installed)
@@ -43,6 +43,7 @@ In game (not done yet; please help). The power is "Inspect Gear". Plugin FormIDs
    - [ ] Grindstone with the Iron Sword equipped: the menu says "the weapon in your right hand", the repair lowers the Iron Sword's wear only. The Steel Sword's wear is unchanged when re-equipped.
    - [ ] Wear a cuirass until it has armor wear, then also equip a hood or other head piece that has a head keyword (`ArmorHelmet`, `ClothingHead` or `ClothingCirclet`), including a modded hood in a non-vanilla slot, even if it is also tagged `ArmorCuirass`. The hood does not become current. The workbench still repairs the cuirass. Unequip the hood: the cuirass keeps its wear. The confirmation is "Your body armor was repaired."
    - [ ] A hood tagged only `ArmorCuirass`, with no head keyword, still counts as body armor (a slot mask needs SKSE). If it becomes current, the workbench repairs that hood while it is worn. After you unequip it and leave a cuirass on, the workbench does not repair the cuirass until you re-equip the cuirass; the notice is "Re-equip your body armor to repair it."
+   - [ ] A body piece that has `ArmorHeavy`, `ArmorLight` or `ArmorClothing` but not `ArmorCuirass` or `ClothingBody` takes wear: hits raise the armor counter (player-wide and per-item), and in per-item mode that piece becomes current and can be repaired. A helmet or pair of boots with only those class keywords plus a head or feet keyword does not become current.
    - [ ] With per-item wear on and a cuirass worn, have a hood with a head keyword become current in error (an older save). Inspect or use the workbench without re-equipping the cuirass: the workbench does not repair the hood, and says "Re-equip your body armor to repair it." Re-equip the cuirass: the held wear moves to the cuirass. The hood must not show that wear if you equip it later.
    - [ ] Swap one cuirass for another: the new piece keeps its own stored wear. A late unequip of the old piece must not write zero wear onto the new one.
    - [ ] Merchant: a Nicked Iron Sword sells for about 90% of its normal price, Dulled 75%, Blunted 60%. After a full repair it sells at the normal price again. After an ember repair, 115%. After an ember repair and then wearing back to Nicked, about 103.5% (1.15 × 0.90). With the mode off, prices are normal.

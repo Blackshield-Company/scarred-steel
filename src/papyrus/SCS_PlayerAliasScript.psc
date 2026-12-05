@@ -3,8 +3,6 @@ Scriptname SCS_PlayerAliasScript extends ReferenceAlias
 Registrations are renewed on init, load, and location change. No update loop.}
 
 SCS_WearScript Property Wear Auto
-Keyword Property ArmorCuirass Auto
-Keyword Property ClothingBody Auto
 Keyword Property CraftingSmithingSharpeningWheel Auto
 Keyword Property CraftingSmithingArmorTable Auto
 GlobalVariable Property SCS_HitCooldown Auto
@@ -53,11 +51,7 @@ Event OnHit(ObjectReference akAggressor, Form akSource, Projectile akProjectile,
 	If !player
 		Return
 	EndIf
-	Bool hasBody = ArmorCuirass && player.WornHasKeyword(ArmorCuirass)
-	If !hasBody && ClothingBody
-		hasBody = player.WornHasKeyword(ClothingBody)
-	EndIf
-	If !hasBody
+	If !Wear.PlayerWearingBodyArmor()
 		Return
 	EndIf
 	Float now = Utility.GetCurrentRealTime()
