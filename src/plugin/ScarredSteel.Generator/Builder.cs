@@ -78,9 +78,9 @@ internal sealed class Builder
         var effDented = Penalty("SCS_EffArmorDented", "Dented", ActorValue.DamageResist, "Armor rating is reduced by 40.");
         var effBattered = Penalty("SCS_EffArmorBattered", "Battered", ActorValue.DamageResist, "Armor rating is reduced by 80.");
 
-        var abNicked = Ability("SCS_AbWeaponNicked", "Nicked", "The blade is nicked. Weapon attacks do 5% less damage.", effNicked, 0.05f);
-        var abDulled = Ability("SCS_AbWeaponDulled", "Dulled", "The blade is dulled. Weapon attacks do 12% less damage.", effDulled, 0.12f);
-        var abBlunted = Ability("SCS_AbWeaponBlunted", "Blunted", "The blade is blunted. Weapon attacks do 20% less damage.", effBlunted, 0.20f);
+        var abNicked = Ability("SCS_AbWeaponNicked", "Nicked", "Your weapon is nicked. Weapon attacks do 5% less damage.", effNicked, 0.05f);
+        var abDulled = Ability("SCS_AbWeaponDulled", "Dulled", "Your weapon is dulled. Weapon attacks do 12% less damage.", effDulled, 0.12f);
+        var abBlunted = Ability("SCS_AbWeaponBlunted", "Blunted", "Your weapon is blunted. Weapon attacks do 20% less damage.", effBlunted, 0.20f);
         var abScuffed = Ability("SCS_AbArmorScuffed", "Scuffed", "The armor is scuffed. Armor rating is reduced by 15.", effScuffed, 15f);
         var abDented = Ability("SCS_AbArmorDented", "Dented", "The armor is dented. Armor rating is reduced by 40.", effDented, 40f);
         var abBattered = Ability("SCS_AbArmorBattered", "Battered", "The armor is battered. Armor rating is reduced by 80.", effBattered, 80f);

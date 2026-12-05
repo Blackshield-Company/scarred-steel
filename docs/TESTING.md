@@ -17,7 +17,7 @@ In game (not done yet; please help). The power is "Inspect Gear". Plugin FormIDs
    - [ ] At 60 / 150 / 260 the notice is "Your weapon is nicked (Nicked)" / "Your weapon is dulling (Dulled)" / "Your weapon is blunted (Blunted)". The matching ability is the only weapon ability on you. Active effects show the penalty.
    - [ ] Further swings do not raise wear past 260. No second notice while the tier stays the same.
 3. **Armor wear**
-   - [ ] With no cuirass, weapon hits do not raise `SCS_ArmorWear`.
+   - [ ] With no body piece and no class-tagged armor worn (no `ArmorCuirass`, `ClothingBody`, `ArmorHeavy`, `ArmorLight` or `ArmorClothing` on any worn piece), weapon hits do not raise `SCS_ArmorWear`. In player-wide mode, hits can still raise it if only a class-tagged shield, helmet, gloves or boots is worn.
    - [ ] With a cuirass, a weapon hit or an arrow adds 1. A power attack adds 2. Two hits inside 0.5 real seconds count as one (`SCS_HitCooldown`).
    - [ ] At 40 / 100 / 180: "Your armor is scuffed (Scuffed)" / "Your armor is dented (Dented)" / "Your armor is battered (Battered)". Armor rating drops by 15 / 40 / 80. Only one of those abilities is on you. Wear stops at 180.
 4. **Inspect Gear**
