@@ -3,8 +3,6 @@ Function AddInventoryEventFilter(Form akFilter) native
 Function AddItem(Form akItemToAdd, Int aiCount = 1, Bool abSilent = False) native
 Function RemoveItem(Form akItemToRemove, Int aiCount = 1, Bool abSilent = False, ObjectReference akOtherContainer = None) native
 Int Function GetItemCount(Form akItem) native
-Int Function GetNumItems() native
-Form Function GetNthForm(Int aiIndex) native
 Function AddToMap(Bool abAllowFastTravel = False) native
 Function Delete() native
 Function Disable(Bool abFadeOut = False) native

@@ -28,7 +28,6 @@ The build tooling for the Blackshield mod series, written to be reused by every 
 
 ## Changelog
 
-- **Scarred Steel (per-item repair target):** stubs `ObjectReference.GetNumItems` / `GetNthForm` (vanilla inventory walk, used to find the worn body armor without SKSE).
 - **Scarred Steel (per-item wear):** stubs `FormList.AddForm`/`RemoveAddedForm`/`Revert`, `Actor.AddPerk`/`HasPerk`, and a `Perk` type. A perk entry point (`PerkEntryPointModifyValue`, Mod Sell Prices) with item-tab conditions is built in `ScarredSteel.Generator/Builder.cs` (`SellPrice`).
 - **Company Quartermaster:** stubs `Actor.ShowBarterMenu`, `ObjectReference.Activate` (with the vanilla default `abDefaultProcessingOnly = false`), `Location.HasKeyword`, and an `Ingredient` type stub. Cells, persistent placed references and the vendor faction are built in the mod generator (Mutagen already exposes `Cells.AddInteriorCell`, `Cell.Persistent` and `Faction.VendorValues`); no new modkit helper was required. `Alias.ForceRefTo` / `Clear` were already on `ReferenceAlias`.
 
