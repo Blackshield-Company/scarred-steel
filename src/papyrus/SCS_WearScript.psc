@@ -66,6 +66,9 @@ Keyword Property ClothingHands Auto
 Keyword Property ClothingFeet Auto
 Keyword Property ClothingNecklace Auto
 Keyword Property ClothingRing Auto
+Keyword Property ArmorHeavy Auto
+Keyword Property ArmorLight Auto
+Keyword Property ArmorClothing Auto
 Perk Property SCS_PerkWornValue Auto
 {Hidden perk: merchants pay less for worn gear and more for ember-hardened gear (per-item mode only).}
 FormList Property SCS_ValueTier1 Auto
@@ -331,17 +334,21 @@ Bool Function ArmorStillWorn()
 	Return curArmor && player && player.IsEquipped(curArmor)
 EndFunction
 
-; Body armor only: a cuirass or a clothing body piece. Helmets, hoods, circlets,
-; gloves, boots, shields and jewelry are not, even if a mod also tagged them with
-; ArmorCuirass. A hooded robe (ClothingBody + ClothingHead) still counts as body
-; armor. Zero armor rating does not matter; the game has no vanilla rating query.
+; Body armor: a cuirass or a clothing body piece, or a modded body piece that
+; uses ArmorHeavy, ArmorLight or ArmorClothing but omits ArmorCuirass or
+; ClothingBody. Helmets, hoods, circlets, gloves, boots, shields and jewelry
+; are not, even if a mod also tagged them with ArmorCuirass or ArmorHeavy.
+; A hooded robe (ClothingBody + ClothingHead) still counts as body armor.
+; Zero armor rating does not matter; the game has no vanilla rating query.
+; A slot mask needs SKSE, so a piece with no body or class keyword is skipped.
 Bool Function IsBodyArmor(Form f)
 	If !(f as Armor)
 		Return False
 	EndIf
 	Bool isCuirass = ArmorCuirass && f.HasKeyword(ArmorCuirass)
 	Bool isClothes = ClothingBody && f.HasKeyword(ClothingBody)
-	If !isCuirass && !isClothes
+	Bool isClass = (ArmorHeavy && f.HasKeyword(ArmorHeavy)) || (ArmorLight && f.HasKeyword(ArmorLight)) || (ArmorClothing && f.HasKeyword(ArmorClothing))
+	If !isCuirass && !isClothes && !isClass
 		Return False
 	EndIf
 	Bool isHead = (ArmorHelmet && f.HasKeyword(ArmorHelmet)) || (ClothingHead && f.HasKeyword(ClothingHead)) || (ClothingCirclet && f.HasKeyword(ClothingCirclet))
@@ -361,6 +368,25 @@ Bool Function IsBodyArmor(Form f)
 		Return False
 	EndIf
 	Return True
+EndFunction
+
+; True when the player is wearing something that should take armor wear.
+; ArmorCuirass and ClothingBody are the precise check. The class keywords are
+; a fallback for modded body pieces that omit those two; they also appear on
+; helmets, gloves and boots, so player-wide wear can still accrue when only
+; those are worn (no slot mask without SKSE).
+Bool Function PlayerWearingBodyArmor()
+	Actor player = Game.GetPlayer()
+	If !player
+		Return False
+	EndIf
+	If (ArmorCuirass && player.WornHasKeyword(ArmorCuirass)) || (ClothingBody && player.WornHasKeyword(ClothingBody))
+		Return True
+	EndIf
+	If (ArmorHeavy && player.WornHasKeyword(ArmorHeavy)) || (ArmorLight && player.WornHasKeyword(ArmorLight)) || (ArmorClothing && player.WornHasKeyword(ArmorClothing))
+		Return True
+	EndIf
+	Return False
 EndFunction
 
 ; Re-check the current body item. Without SKSE there is no GetWornForm and no
@@ -847,13 +873,13 @@ Function NotifyTier(Bool weapon, Int tier)
 	EndIf
 	If weapon
 		If tier == 1
-			Debug.Notification("Your blade is nicked (Nicked)")
+			Debug.Notification("Your weapon is nicked (Nicked)")
 		ElseIf tier == 2
-			Debug.Notification("Your blade is dulling (Dulled)")
+			Debug.Notification("Your weapon is dulling (Dulled)")
 		ElseIf tier >= 3
-			Debug.Notification("Your blade is blunted (Blunted)")
+			Debug.Notification("Your weapon is blunted (Blunted)")
 		Else
-			Debug.Notification("Your blade is keen again (Keen)")
+			Debug.Notification("Your weapon is keen again (Keen)")
 		EndIf
 	Else
 		If tier == 1

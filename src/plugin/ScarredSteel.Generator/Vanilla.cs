@@ -20,6 +20,9 @@ internal static class Vanilla
     public static readonly FormKey ArmorBoots = K(0x06C0ED);
     public static readonly FormKey ArmorShield = K(0x0965B2);
     public static readonly FormKey ArmorJewelry = K(0x06BBE9);
+    public static readonly FormKey ArmorHeavy = K(0x06BBD2);
+    public static readonly FormKey ArmorLight = K(0x06BBD3);
+    public static readonly FormKey ArmorClothing = K(0x06BBE8);
     public static readonly FormKey ClothingBody = K(0x0A8657);
     public static readonly FormKey ClothingHead = K(0x10CD11);
     public static readonly FormKey ClothingCirclet = K(0x10CD08);
