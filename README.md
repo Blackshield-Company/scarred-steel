@@ -6,7 +6,7 @@ Combat wears your weapon and your armor. Repair a weapon at a grindstone and arm
 
 **By default, wear is player-wide, not per item.** There is one weapon counter and one armor counter on you. Swap swords and the new one has the same wear as the old one. If you'd rather have wear follow each piece of gear, switch to **per-item wear** in Inspect Gear (see [Per-item wear](#per-item-wear-option)). It is off unless you turn it on.
 
-**Status: v0.2.1, early beta.** It passes every automated check in the build (Papyrus compile, plugin validation, byte-exact round trip, SEQ check, FOMOD schema) but has not been playtested in game yet. Expect rough edges and please report what you find. See [docs/TESTING.md](docs/TESTING.md).
+**Status: v0.2.2, early beta.** It passes every automated check in the build (Papyrus compile, plugin validation, byte-exact round trip, SEQ check, FOMOD schema) but has not been playtested in game yet. Expect rough edges and please report what you find. See [docs/TESTING.md](docs/TESTING.md).
 
 - Game: Skyrim Special Edition / Anniversary Edition 1.6.x (1.5.97 also works). Runs on Windows, and on Linux through Proton.
 - Requirements: just the base game. No SKSE, SkyUI, DLC or Creation Club content.

@@ -4,12 +4,16 @@ All notable changes to this project are documented here. Versions follow [Semant
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-04
+
+Still early beta. This release fixes per-item workbench repair so it no longer applies to an unequipped item, such as a hood that had become the tracked body armor. After you turn per-item wear on, re-equip your body armor once so it is tracked. Not playtested in game yet.
+
 ### Fixed
-- Per-item wear: a workbench repair no longer applies to an unequipped item, or to a helmet or hood that had become the current "body armor". Repair, inspect, load and the delayed equip re-check require the current armor to still be worn and to be body armor (`IsEquipped` + `IsBodyArmor`). If a non-body piece (a hood with a head keyword) is current, the live counter is held for the next body piece you equip and is not written onto the hood. If the current body piece is no longer worn, its wear is stored and you are asked to re-equip. A late unequip still cannot write zero wear onto a piece a later equip already made current. There is no inventory walk: `GetNumItems` / `GetNthForm` are SKSE and this mod stays SKSE-free, so an already-worn cuirass cannot be discovered automatically.
+- Per-item wear: a workbench repair no longer applies to an unequipped item, or to a helmet or hood that had become the current body armor. Repair, inspect, load and the delayed equip re-check require the current armor to still be worn and to be body armor. If a hood or other non-body item was the tracked piece, its held wear moves onto the next body armor you equip, replacing that piece's stored wear once. If the current body piece is no longer worn, its wear is stored and you are asked to re-equip. A late unequip still cannot write zero wear onto a piece a later equip already made current. There is no inventory walk; this mod stays SKSE-free, so an already-worn cuirass cannot be discovered automatically.
 
 ### Changed
 - Per-item wear treats body armor as a cuirass (`ArmorCuirass`) or a clothing body piece (`ClothingBody`). Helmets, hoods, circlets, gloves, boots, shields and jewelry are not tracked when they also carry a head, hand, feet, shield or jewelry keyword, even if a mod tags them with `ArmorCuirass` as well. A hooded robe (`ClothingBody` plus a head keyword) still counts as body armor. A hood tagged only `ArmorCuirass`, with no head keyword, still counts as body armor, because a slot mask needs SKSE. Hits also count while a `ClothingBody` piece is worn.
-- Switching per-item wear on still asks you to re-equip your body armor. Worn body armor cannot be read without SKSE until an equip event.
+- After you turn per-item wear on, re-equip your body armor once so it is tracked. Worn body armor cannot be read without SKSE until that equip event.
 - The repair menus explain that wear is a counter and show the tier thresholds. A finished repair says "Your weapon was repaired." or "Your body armor was repaired." (the item's own name is not available without SKSE). If the current body piece is missing or is no longer worn, the workbench says "Re-equip your body armor to repair it."
 
 ## [0.2.1] - 2026-12-03
