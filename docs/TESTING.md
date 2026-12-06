@@ -1,8 +1,9 @@
-# Testing checklist (v0.2.3, early beta)
+# Testing checklist (v0.2.4, early beta)
 
 Automated (every `./build.sh`):
 
 - [x] Papyrus compiles.
+- [x] Swing guard: `tools/tests/test_swing_guard.py` evaluates the real `SwingUsesWeapon` truth table and checks source call order and armor-wear wiring. This is not an in-game test.
 - [x] Plugin validation: ESL range, Skyrim.esm only, no overrides, every form link resolves, script properties match their declarations, SEQ contents, byte-exact round trip.
 - [x] FOMOD schema.
 
@@ -13,9 +14,14 @@ In game (not done yet; please help). The power is "Inspect Gear". Plugin FormIDs
    - [ ] Save, load: the intro does not show again. The power is still there. `SCS_IntroShown` is 1.
 2. **Weapon wear**
    - [ ] Out of combat, swing a weapon. `SCS_WeaponWear` stays 0.
-   - [ ] In combat, a right swing, a left swing, and a bow shot each add 1. `getglobalvalue SCS_WeaponWear`.
+   - [ ] With `SCS_WeaponWear` at 0 and no weapon or spell equipped in either hand, punch enemies in combat: it stays 0 in player-wide mode. Repeat in per-item mode: it still stays 0.
+   - [ ] With a weapon equipped in the right hand, a combat swing still adds 1 in both player-wide and per-item mode. Use `getglobalvalue SCS_WeaponWear`.
+   - [ ] Bow and crossbow shots with the bow equipped still add 1 in combat in both modes.
+   - [ ] With only a left-hand weapon equipped, a left swing still adds 1 in player-wide mode. Per-item mode still tracks only the right-hand weapon, as before.
    - [ ] At 60 / 150 / 260 the notice is "Your weapon is nicked (Nicked)" / "Your weapon is dulling (Dulled)" / "Your weapon is blunted (Blunted)". The matching ability is the only weapon ability on you. Active effects show the penalty.
    - [ ] Further swings do not raise wear past 260. No second notice while the tier stays the same.
+
+   It has not been verified in game that `Actor.GetEquippedWeapon(False)` or `Actor.GetEquippedWeapon(True)` returns `None` for bare fists. The automated test checks source logic only.
 3. **Armor wear**
    - [ ] With no body piece and no class-tagged armor worn (no `ArmorCuirass`, `ClothingBody`, `ArmorHeavy`, `ArmorLight` or `ArmorClothing` on any worn piece), weapon hits do not raise `SCS_ArmorWear`. In player-wide mode, hits can still raise it if only a class-tagged shield, helmet, gloves or boots is worn.
    - [ ] With a cuirass, a weapon hit or an arrow adds 1. A power attack adds 2. Two hits inside 0.5 real seconds count as one (`SCS_HitCooldown`).

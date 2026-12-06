@@ -1,4 +1,4 @@
-# Design notes (v0.2.3, early beta)
+# Design notes (v0.2.4, early beta)
 
 ## Records (44, FormIDs 0x800-0x82B, ESL-flagged, Skyrim.esm only, no overrides)
 
@@ -47,11 +47,13 @@ Vanilla Papyrus cannot tag an individual inventory item and read that tag back l
 `SCS_PlayerAliasScript` on the forced player alias:
 
 - `RegisterForAnimationEvent` for `weaponSwing`, `weaponLeftSwing`, `arrowRelease`, renewed in `OnInit`, `OnPlayerLoadGame`, and `OnLocationChange`. Each renew unregisters first, then registers, because a graph reload drops the game-side registration.
-- `OnAnimationEvent`: +1 weapon wear only if `player.IsInCombat()` and the event is one of those three.
+- `OnAnimationEvent`: +1 weapon wear only if `player.IsInCombat()`, the event is one of those three, and `SwingUsesWeapon(asEventName, abRightArmed, abLeftArmed)` is true. The alias gets the armed flags from `player.GetEquippedWeapon(False)` and `player.GetEquippedWeapon(True)`. Right swings and `arrowRelease` use the right-hand flag; left swings use the left-hand flag. Unarmed punches fire `weaponSwing` but add no wear.
 - `OnHit`: count only if `(akSource as Weapon)` or `akProjectile`, and `PlayerWearingBodyArmor()` (`WornHasKeyword` for `ArmorCuirass` or `ClothingBody`, or, as a fallback for modded pieces, `ArmorHeavy`, `ArmorLight` or `ArmorClothing`). Power attacks add 2. Hits less than `SCS_HitCooldown` real seconds apart are ignored (`Utility.GetCurrentRealTime()` compared to a saved float; no timer).
 - `OnSit`: if the furniture base has `CraftingSmithingSharpeningWheel` and weapon wear > 0, the weapon repair menu. If it has `CraftingSmithingArmorTable` and armor wear > 0, the armor menu. In per-item mode the armor menu first runs `RefreshArmor`. If the current item is no longer worn or is not body armor, the menu is not offered and a notice asks you to re-equip your body armor.
 
 The quest holds the counters, the hardened skip flags (script variables, saved with the quest), the menus, and the abilities. The power's `OnEffectStart` calls `UsePower`.
+
+`SCS_WearScript.SwingUsesWeapon` is pure and has a single `Return` expression. `tools/tests/test_swing_guard.py` translates that expression to Python, checks its armed and unarmed truth table (including unknown event names), and statically checks the guard call order and armor-wear entry points. It runs after Papyrus compilation in `build.sh` and does not test the running game.
 
 ## Tiers and repair
 

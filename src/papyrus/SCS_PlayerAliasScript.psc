@@ -36,6 +36,11 @@ Event OnAnimationEvent(ObjectReference akSource, String asEventName)
 	If !player || !player.IsInCombat()
 		Return
 	EndIf
+	Bool abRightArmed = player.GetEquippedWeapon(False) != None
+	Bool abLeftArmed = player.GetEquippedWeapon(True) != None
+	If !Wear.SwingUsesWeapon(asEventName, abRightArmed, abLeftArmed)
+		Return
+	EndIf
 	Wear.AddWeaponWear(1)
 EndEvent
 

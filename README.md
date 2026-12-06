@@ -6,7 +6,7 @@ Combat wears your weapon and your armor. Repair a weapon at a grindstone and arm
 
 **By default, wear is player-wide, not per item.** There is one weapon counter and one armor counter on you. Swap swords and the new one has the same wear as the old one. If you'd rather have wear follow each piece of gear, switch to **per-item wear** in Inspect Gear (see [Per-item wear](#per-item-wear-option)). It is off unless you turn it on.
 
-**Status: v0.2.3, early beta.** It passes every automated check in the build (Papyrus compile, plugin validation, byte-exact round trip, SEQ check, FOMOD schema) but has not been playtested in game yet. Expect rough edges and please report what you find. See [docs/TESTING.md](docs/TESTING.md).
+**Status: v0.2.4, early beta.** It passes every automated check in the build (Papyrus compile, plugin validation, byte-exact round trip, SEQ check, FOMOD schema) but has not been playtested in game yet. Expect rough edges and please report what you find. See [docs/TESTING.md](docs/TESTING.md).
 
 - Game: Skyrim Special Edition / Anniversary Edition 1.6.x (1.5.97 also works). Runs on Windows, and on Linux through Proton.
 - Requirements: just the base game. No SKSE, SkyUI, DLC or Creation Club content.
@@ -22,7 +22,7 @@ Use the FOMOD. It installs `ScarredSteel.esp`, the scripts, and `SEQ/ScarredStee
 Wear is two counters on the player, weapon and armor. It is not stored on the item. Vanilla Papyrus cannot tag individual items, so a swapped sword keeps the same weapon wear.
 
 1. At the start you learn the lesser power **Inspect Gear** and see a short note once (`SCS_IntroShown`).
-2. **Weapon wear.** A `weaponSwing`, `weaponLeftSwing`, or `arrowRelease` animation adds 1, and only while you are in combat. The alias registers for those events on start, on load, and on a location change, because a graph reload can drop the registration.
+2. **Weapon wear.** A `weaponSwing`, `weaponLeftSwing`, or `arrowRelease` animation adds 1 only while you are in combat and a weapon is equipped in the swinging hand (the right-hand bow for `arrowRelease`), so unarmed punches add no weapon wear. The alias registers for those events on start, on load, and on a location change, because a graph reload can drop the registration.
 3. **Armor wear.** A hit whose source is a weapon, or that carries a projectile, adds 1 while you wear a body piece with `ArmorCuirass` or `ClothingBody`, or a class keyword (`ArmorHeavy`, `ArmorLight` or `ArmorClothing`) for modded pieces that omit those two. In player-wide mode, wear can also count when only a class-tagged shield, helmet, gloves or boots is worn, because those pieces carry the same class keywords and a slot mask needs SKSE. A power attack adds 2. Hits closer than `SCS_HitCooldown` (0.5) real seconds are ignored. The check uses `Utility.GetCurrentRealTime()`. There is no timer.
 4. **Tiers.** The counter is compared to console globals. Only the current tier's ability is on you. A notice appears only when the tier changes, and only if wear hints are on (`SCS_WearHints`). Counters stop at the tier 3 threshold.
 

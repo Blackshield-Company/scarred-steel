@@ -556,6 +556,11 @@ GlobalVariable Function HardGlobal(Bool weapon)
 	Return SCS_ArmorHardened
 EndFunction
 
+; Unarmed punches fire weaponSwing too, so require a weapon in the swinging hand.
+Bool Function SwingUsesWeapon(String asEventName, Bool abRightArmed, Bool abLeftArmed)
+	Return ((asEventName == "weaponSwing" || asEventName == "arrowRelease") && abRightArmed) || (asEventName == "weaponLeftSwing" && abLeftArmed)
+EndFunction
+
 Function AddWeaponWear(Int amount)
 	If amount < 1
 		Return
