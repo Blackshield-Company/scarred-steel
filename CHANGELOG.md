@@ -4,6 +4,13 @@ All notable changes to this project are documented here. Versions follow [Semant
 
 ## [Unreleased]
 
+## [0.2.4] - 2026-12-06
+
+Still early beta. A tester reported on 0.2.3 that unarmed fist-fighting still wore your weapon. This release stops unarmed swings from adding weapon wear. Armed swings, bow shots and armor wear are unchanged. 0.2.4 itself has not been playtested in game yet, so its in-game behavior has not been verified.
+
+### Fixed
+- Bare-fist punches no longer add weapon wear in player-wide or per-item mode. A swing counts only with a weapon equipped in the swinging hand; `arrowRelease` uses the right-hand weapon check.
+
 ## [0.2.3] - 2026-12-05
 
 Still early beta. This release counts wear on modded body armor that uses ArmorHeavy, ArmorLight or ArmorClothing, and the wear notices and Active Effects now say "weapon" instead of "blade." 0.2.3 itself has not been playtested in game yet.
